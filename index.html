@@ -3,276 +3,455 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BOAT ONE AI PRO</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOAT ONE AI PRO v2</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- padding:18px;
- background:#081710;
- color:#e5fff0;
- font-family:system-ui,sans-serif;
-}
-main{max-width:650px;margin:auto}
-h1{color:#52e5ad;font-size:27px}
+body{margin:0;padding:16px;background:#081710;color:#e5fff0;font-family:system-ui,sans-serif}
+main{max-width:700px;margin:auto}
+h1{color:#52e5ad;font-size:26px}
 h2{font-size:18px}
-.card{
- background:#10271d;
- border:1px solid #28513d;
- border-radius:16px;
- padding:16px;
- margin-bottom:14px;
-}
-.grid{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:12px;
-}
+.card{background:#10271d;border:1px solid #28513d;border-radius:16px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .label{color:#9db9aa;font-size:12px}
 .value{font-size:25px;font-weight:bold}
-button{
- width:100%;
- padding:15px;
- border:0;
- border-radius:12px;
- background:#52e5ad;
- color:#10271d;
- font-size:16px;
- font-weight:bold;
- margin:8px 0;
-}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:#52e5ad;color:#10271d;font-size:16px;font-weight:bold;margin:8px 0}
 button:disabled{opacity:.5}
-select,input{
- width:100%;
- padding:12px;
- background:#183529;
- color:white;
- border:1px solid #426451;
- border-radius:8px;
- font-size:16px;
-}
-progress{
- width:100%;
- accent-color:#52e5ad;
-}
-pre{
- white-space:pre-wrap;
- overflow-wrap:anywhere;
- line-height:1.7;
-}
+select{width:100%;padding:12px;background:#183529;color:white;border:1px solid #426451;border-radius:8px;font-size:16px}
+progress{width:100%;accent-color:#52e5ad}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
 small{color:#9db9aa}
 </style>
 </head>
 <body>
 <main>
-<h1>BOAT ONE AI PRO</h1>
-<p>過去レース分析・研究システム</p>
+<h1>BOAT ONE AI PRO v2</h1>
+<p>実データ分析・統計学習</p>
 
 <div class="grid">
- <div class="card">
-  <div class="label">初期仮想資金</div>
-  <div class="value">¥10,000</div>
- </div>
- <div class="card">
-  <div class="label">日次上限</div>
-  <div class="value">¥3,000</div>
- </div>
- <div class="card">
-  <div class="label">取得レース</div>
-  <div class="value" id="count">0</div>
- </div>
- <div class="card">
-  <div class="label">検証レース</div>
-  <div class="value" id="tested">0</div>
- </div>
+<div class="card">
+<div class="label">保存レース数（今回）</div>
+<div class="value" id="count">0</div>
+</div>
+<div class="card">
+<div class="label">検証レース数</div>
+<div class="value" id="tested">0</div>
+</div>
+<div class="card">
+<div class="label">初期仮想資金</div>
+<div class="value">¥10,000</div>
+</div>
+<div class="card">
+<div class="label">日次上限</div>
+<div class="value">¥3,000</div>
+</div>
 </div>
 
 <section class="card">
-<h2>実データ取得・統計学習</h2>
-<label>取得期間</label>
+<h2>データ取得・学習</h2>
 <select id="days">
- <option value="7">過去7日</option>
- <option value="30" selected>過去30日</option>
- <option value="90">過去90日</option>
- <option value="180">過去180日</option>
- <option value="365">過去365日</option>
+<option value="7">過去7日</option>
+<option value="30">過去30日</option>
+<option value="90">過去90日</option>
+<option value="180">過去180日</option>
+<option value="365" selected>過去365日</option>
 </select>
-<button id="run">実データ取得・学習開始</button>
+<button id="run">取得・学習開始</button>
+<button id="stop" disabled>一時停止</button>
 <progress id="progress" value="0" max="100"></progress>
-<pre id="status">未実行</pre>
+<pre id="status">待機中</pre>
 </section>
 
 <section class="card">
-<h2>予測精度検証</h2>
-<pre id="result">学習結果待ち</pre>
+<h2>モデル比較・予測精度</h2>
+<pre id="result">検証結果待ち</pre>
+<button id="restore">前回の結果を表示</button>
 </section>
 
 <section class="card">
 <h2>データ管理</h2>
-<button id="restore">前回の検証結果を表示</button>
+<pre id="storage">日別に自動保存します。</pre>
+<button id="export">保存データを出力</button>
 <small>
-過去の着順頻度を学習する統計モデルです。
-利益保証・実際の投票機能はありません。
+過去レースの研究・精度検証用です。
+実際の投票機能、利益保証はありません。
 </small>
 </section>
 </main>
 
 <script>
-const $ = id => document.getElementById(id);
-const combinations = [];
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const keys=[];
+let stopped=false;
 
-for(let a=1;a<=6;a++){
- for(let b=1;b<=6;b++){
-  for(let c=1;c<=6;c++){
-   if(a!==b && b!==c && a!==c){
-    combinations.push(`${a}-${b}-${c}`);
-   }
-  }
- }
+for(let a=1;a<=6;a++)
+for(let b=1;b<=6;b++)
+for(let c=1;c<=6;c++){
+ if(a!==b&&a!==c&&b!==c)
+ keys.push([a,b,c].join("-"));
+}
+
+const dbReady=new Promise((resolve,reject)=>{
+ const q=indexedDB.open("boat-one-pro-v2",1);
+ q.onupgradeneeded=()=>{
+  q.result.createObjectStore("days");
+ };
+ q.onsuccess=()=>resolve(q.result);
+ q.onerror=()=>reject(q.error);
+});
+
+async function readDay(day){
+ const db=await dbReady;
+ return new Promise((resolve,reject)=>{
+  const q=db.transaction("days","readonly")
+   .objectStore("days").get(day);
+  q.onsuccess=()=>resolve(q.result);
+  q.onerror=()=>reject(q.error);
+ });
+}
+
+async function writeDay(day,rows){
+ const db=await dbReady;
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("days","readwrite");
+  tx.objectStore("days").put(rows,day);
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error);
+ });
 }
 
 function dateKey(offset){
- const date = new Date(
+ return new Date(
   Date.now()+9*3600000-offset*86400000
- );
- return date.toISOString()
-  .slice(0,10).replaceAll("-","");
+ ).toISOString().slice(0,10).replaceAll("-","");
 }
 
-async function fetchData(day){
- const url =
- "https://turnmark.github.io/api/v1/"
+async function fetchDay(day){
+ const url="https://turnmark.github.io/api/v1/"
  +day.slice(0,4)+"/"+day+".json";
 
- const controller = new AbortController();
- const timer = setTimeout(
-  ()=>controller.abort(),15000
- );
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),15000);
 
  try{
-  const response = await fetch(url,{
+  const res=await fetch(url,{
    signal:controller.signal
   });
-  if(!response.ok){
-   throw new Error("HTTP "+response.status);
-  }
-  return await response.json();
+  if(!res.ok)throw Error("HTTP "+res.status);
+  return await res.json();
  }finally{
   clearTimeout(timer);
  }
 }
 
-function extract(data,day){
- const rows=[];
- const stadiums=data.programs?.stadiums||{};
-
- for(const stadium of Object.values(stadiums)){
-  for(const race of Object.values(stadium.races||{})){
-   const result=race.result;
-   const payouts=result?.payouts?.trifecta;
-
-   if(!Array.isArray(payouts)) continue;
-   if(payouts.length!==1) continue;
-   if(result?.refunds?.length) continue;
-
-   const combo=payouts[0].combination;
-
-   if(!combinations.includes(combo)) continue;
-
-   rows.push({
-    day,
-    combo,
-    stadium:String(race.stadium_number||""),
-    payout:Number(payouts[0].amount)||0
-   });
-  }
- }
- return rows;
+function numeric(x){
+ if(x===null||x===undefined||x==="")return null;
+ const n=Number(x);
+ return Number.isFinite(n)?n:null;
 }
 
-function evaluate(rows){
- const dates=[...new Set(
-  rows.map(r=>r.day)
- )].sort();
+function extract(doc,day){
+ const out=[];
+ const stadiums=doc.programs?.stadiums||{};
 
- if(dates.length<3){
-  throw new Error("有効な日数が不足しています");
+ for(const stadium of Object.values(stadiums)){
+ for(const race of Object.values(stadium.races||{})){
+  const res=race.result;
+  const payouts=res?.payouts?.trifecta;
+
+  if(!Array.isArray(payouts))continue;
+  if(payouts.length!==1)continue;
+  if(res?.refunds?.length)continue;
+
+  const combo=payouts[0].combination;
+  if(!keys.includes(combo))continue;
+
+  const features=[];
+
+  for(let i=1;i<=6;i++){
+   const r=race.racers?.[String(i)]||{};
+   const p=race.preview?.racers?.[String(i)]||{};
+
+   features.push([
+    numeric(r.national_win_rate),
+    numeric(r.local_win_rate),
+    numeric(r.motor_top_2_percent),
+    numeric(r.boat_top_2_percent),
+    numeric(p.exhibition_time)
+   ]);
+  }
+
+  out.push({
+   day,
+   id:day+"-"+race.stadium_number+"-"+race.race_number,
+   stadium:String(race.stadium_number),
+   combo,
+   payout:numeric(payouts[0].amount),
+   features
+  });
  }
+ }
+ return out;
+}
+
+async function loadDay(day){
+ const old=await readDay(day);
+ if(Array.isArray(old)&&old.length){
+  return {rows:old,cached:true};
+ }
+
+ let error;
+ for(let attempt=0;attempt<3;attempt++){
+  if(stopped)throw Error("停止");
+  try{
+   const rows=extract(await fetchDay(day),day);
+
+   if(!rows.length)
+    throw Error("有効データなし");
+
+   await writeDay(day,rows);
+   return {rows,cached:false};
+  }catch(e){
+   error=e;
+   if(attempt<2)await wait(1000*(attempt+1));
+  }
+ }
+ throw error;
+}
+
+function trainFrequency(rows){
+ const global=Object.fromEntries(
+  keys.map(k=>[k,1])
+ );
+ const venues={};
+
+ for(const r of rows){
+  global[r.combo]++;
+
+  if(!venues[r.stadium])
+   venues[r.stadium]={n:0,c:{}};
+
+  const v=venues[r.stadium];
+  v.n++;
+  v.c[r.combo]=(v.c[r.combo]||0)+1;
+ }
+
+ return {global,venues,n:rows.length};
+}
+
+function frequencyProb(model,r){
+ return keys.map(k=>{
+  const base=model.global[k]/(model.n+120);
+  const v=model.venues[r.stadium];
+
+  if(!v)return base;
+
+  return ((v.c[k]||0)+100*base)/(v.n+100);
+ });
+}
+
+function relativeFeatures(r){
+ const result=[];
+ for(let i=0;i<6;i++){
+  const x=[1, i===0?1:0, i/5];
+
+  for(let j=0;j<5;j++){
+   const vals=r.features.map(a=>a[j])
+    .filter(v=>v!==null&&Number.isFinite(v));
+
+   const avg=vals.length?
+    vals.reduce((s,v)=>s+v,0)/vals.length:0;
+
+   const sd=vals.length?
+    Math.sqrt(vals.reduce(
+     (s,v)=>s+(v-avg)**2,0
+    )/vals.length):0;
+
+   const value=r.features[i][j];
+
+   x.push(value===null?0:
+    Math.max(-3,Math.min(3,
+     (value-avg)/Math.max(sd,0.0001)
+    ))
+   );
+
+   x.push(value===null?1:0);
+  }
+  result.push(x);
+ }
+ return result;
+}
+
+function dot(a,b){
+ return a.reduce((s,v,i)=>s+v*b[i],0);
+}
+
+function softmax(values){
+ const max=Math.max(...values);
+ const ex=values.map(v=>Math.exp(v-max));
+ const total=ex.reduce((s,v)=>s+v,0);
+ return ex.map(v=>v/total);
+}
+
+async function trainRelative(rows){
+ const weights=new Array(13).fill(0);
+
+ for(let epoch=0;epoch<6;epoch++){
+  if(stopped)throw Error("停止");
+
+  const rate=0.015/(1+epoch*0.4);
+
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i];
+   const x=relativeFeatures(r);
+   const y=Number(r.combo[0])-1;
+
+   const p=softmax(
+    x.map(a=>dot(a,weights))
+   );
+
+   for(let j=0;j<weights.length;j++){
+    let g=0;
+    for(let b=0;b<6;b++)
+     g+=((b===y?1:0)-p[b])*x[b][j];
+
+    weights[j]+=rate*(g-0.001*weights[j]);
+   }
+
+   if(i%1000===0){
+    await wait(0);
+    if(stopped)throw Error("停止");
+   }
+  }
+
+  $("status").textContent=
+   "相対性能モデル学習 "+(epoch+1)+"/6";
+  await wait(0);
+ }
+ return weights;
+}
+
+function relativeProb(weights,r){
+ const w=softmax(
+  relativeFeatures(r).map(x=>dot(x,weights))
+ );
+
+ const p=keys.map(k=>{
+  const [a,b,c]=k.split("-").map(v=>Number(v)-1);
+  return w[a]*w[b]/Math.max(1-w[a],1e-12)
+   *w[c]/Math.max(1-w[a]-w[b],1e-12);
+ });
+
+ const sum=p.reduce((s,v)=>s+v,0);
+ return p.map(v=>v/sum);
+}
+
+async function evaluate(rows){
+ const unique=[...new Map(
+  rows.map(r=>[r.id,r])
+ ).values()].sort((a,b)=>a.day.localeCompare(b.day));
+
+ const dates=[...new Set(unique.map(r=>r.day))];
+
+ if(dates.length<3)
+  throw Error("有効データ不足");
 
  const cut=dates[Math.floor(dates.length*0.7)];
- const train=rows.filter(r=>r.day<cut);
- const test=rows.filter(r=>r.day>=cut);
 
- if(train.length<30 || test.length<30){
-  throw new Error("学習データ不足");
+ const train=unique.filter(r=>r.day<cut);
+ const test=unique.filter(r=>r.day>=cut);
+
+ if(train.length<30||test.length<30)
+  throw Error("学習・検証データ不足");
+
+ const freq=trainFrequency(train);
+ const weights=await trainRelative(train);
+
+ let lf=0,lr=0,le=0,coverage=0;
+
+ for(let i=0;i<test.length;i++){
+  const r=test[i];
+  const y=keys.indexOf(r.combo);
+
+  const f=frequencyProb(freq,r);
+  const p=relativeProb(weights,r);
+
+  lf-=Math.log(Math.max(f[y],1e-12));
+  lr-=Math.log(Math.max(p[y],1e-12));
+  le-=Math.log(Math.max(
+   (f[y]+p[y])/2,1e-12
+  ));
+
+  if(r.features.every(
+   a=>a[0]!==null&&a[2]!==null
+  ))coverage++;
+
+  if(i%500===0){
+   await wait(0);
+   if(stopped)throw Error("停止");
+  }
  }
-
- const counts={};
- for(const combo of combinations){
-  counts[combo]=1;
- }
-
- for(const race of train){
-  counts[race.combo]++;
- }
-
- let loss=0;
- for(const race of test){
-  const p=counts[race.combo]/(train.length+120);
-  loss-=Math.log(p);
- }
-
- const logloss=loss/test.length;
- const baseline=Math.log(120);
- const improvement=(1-logloss/baseline)*100;
 
  return {
   train:train.length,
   test:test.length,
-  logloss,
-  baseline,
-  improvement
+  baseline:Math.log(120),
+  frequency:lf/test.length,
+  relative:lr/test.length,
+  ensemble:le/test.length,
+  coverage:coverage/test.length*100,
+  cut
  };
 }
 
-function show(report){
- $("count").textContent=
-  (report.train+report.test).toLocaleString();
-
- $("tested").textContent=
-  report.test.toLocaleString();
+function show(r){
+ $("tested").textContent=r.test.toLocaleString();
 
  $("result").textContent=
-  "学習レース："+report.train+"件\n"+
-  "未学習検証："+report.test+"件\n"+
-  "予測誤差："+report.logloss.toFixed(4)+"\n"+
-  "均等モデル："+report.baseline.toFixed(4)+"\n"+
-  "誤差改善率："+report.improvement.toFixed(2)+"%\n"+
-  "取得失敗日数："+report.failed+"\n"+
+  "学習："+r.train.toLocaleString()+"件\n"+
+  "未学習検証："+r.test.toLocaleString()+"件\n"+
+  "検証開始日："+r.cut+"\n\n"+
+  "対数損失（小さいほど良い）\n"+
+  "均等確率："+r.baseline.toFixed(4)+"\n"+
+  "会場別頻度："+r.frequency.toFixed(4)+"\n"+
+  "相対性能："+r.relative.toFixed(4)+"\n"+
+  "統合モデル："+r.ensemble.toFixed(4)+"\n\n"+
+  "選手・モーター情報充足率："+
+   r.coverage.toFixed(1)+"%\n"+
+  "取得失敗："+r.failed+"日\n"+
   "収益性：未検証";
 }
 
-$("run").onclick=async function(){
- const days=Number($("days").value);
- const rows=[];
- let failed=0;
+$("run").onclick=async()=>{
+ stopped=false;
 
  $("run").disabled=true;
+ $("stop").disabled=false;
+ $("export").disabled=true;
+ $("tested").textContent="—";
+ $("result").textContent="検証中";
+
+ const days=Number($("days").value);
+ const rows=[];
+ let failed=0,cached=0;
+
  $("progress").max=days;
  $("progress").value=0;
 
  try{
   for(let i=days;i>=1;i--){
+   if(stopped)break;
    const day=dateKey(i);
 
    try{
-    const data=await fetchData(day);
-    const races=extract(data,day);
-    rows.push(...races);
-    if(!races.length) failed++;
-   }catch(error){
-    failed++;
+    const data=await loadDay(day);
+    rows.push(...data.rows);
+    if(data.cached)cached++;
+    else await wait(300);
+   }catch(e){
+    if(!stopped)failed++;
    }
 
    $("count").textContent=
@@ -283,34 +462,72 @@ $("run").onclick=async function(){
    $("status").textContent=
     "取得日："+day+"\n"+
     "取得済み："+rows.length+"レース\n"+
+    "保存データ再利用："+cached+"日\n"+
     "取得失敗："+failed+"日";
 
-   await new Promise(r=>setTimeout(r,300));
+   await wait(0);
   }
 
-  const report=evaluate(rows);
+  if(stopped){
+   $("status").textContent=
+    "停止しました。取得済みデータは保存されています。";
+   return;
+  }
+
+  $("status").textContent="モデル学習中";
+  const report=await evaluate(rows);
+
   report.failed=failed;
 
   localStorage.setItem(
-   "boat-one-report",JSON.stringify(report)
+   "boat-one-report-v2",
+   JSON.stringify(report)
   );
 
   show(report);
-  $("status").textContent="検証完了";
- }catch(error){
-  $("status").textContent=
-   "処理停止："+error.message;
+
+  $("status").textContent="学習・検証完了";
+ }catch(e){
+  $("status").textContent="処理停止："+e.message;
  }finally{
   $("run").disabled=false;
+  $("stop").disabled=true;
+  $("export").disabled=false;
  }
 };
 
+$("stop").onclick=()=>{stopped=true;};
+
 $("restore").onclick=()=>{
- const saved=localStorage.getItem("boat-one-report");
- if(saved){
-  show(JSON.parse(saved));
- }else{
-  $("result").textContent="保存データがありません";
+ const r=localStorage.getItem("boat-one-report-v2");
+ if(r)show(JSON.parse(r));
+ else $("result").textContent="保存結果なし";
+};
+
+$("export").onclick=async()=>{
+ try{
+  const db=await dbReady;
+
+  const all=await new Promise((resolve,reject)=>{
+   const q=db.transaction("days","readonly")
+    .objectStore("days").getAll();
+   q.onsuccess=()=>resolve(q.result);
+   q.onerror=()=>reject(q.error);
+  });
+
+  const blob=new Blob(
+   [JSON.stringify(all.flat())],
+   {type:"application/json"}
+  );
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="boat-history.json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }catch(e){
+  $("storage").textContent=e.message;
  }
 };
 </script>
