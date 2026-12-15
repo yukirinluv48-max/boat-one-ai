@@ -1,535 +1,675 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BOAT ONE AI PRO v2</title>
+<title>BOAT ONE AI PRO v3</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:#081710;color:#e5fff0;font-family:system-ui,sans-serif}
+body{margin:0;padding:16px;background:#081710;color:#e5fff0;font:16px system-ui}
 main{max-width:700px;margin:auto}
 h1{color:#52e5ad;font-size:26px}
 h2{font-size:18px}
-.card{background:#10271d;border:1px solid #28513d;border-radius:16px;padding:16px;margin-bottom:14px}
+section,.tile{background:#10271d;border:1px solid #28513d;border-radius:16px;padding:16px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.label{color:#9db9aa;font-size:12px}
-.value{font-size:25px;font-weight:bold}
-button{width:100%;padding:15px;border:0;border-radius:12px;background:#52e5ad;color:#10271d;font-size:16px;font-weight:bold;margin:8px 0}
+small,label{color:#9db9aa}
+strong{display:block;font-size:25px}
+button,select{width:100%;padding:14px;border:0;border-radius:12px;font:inherit;margin:6px 0}
+button{background:#52e5ad;color:#10271d;font-weight:bold}
 button:disabled{opacity:.5}
-select{width:100%;padding:12px;background:#183529;color:white;border:1px solid #426451;border-radius:8px;font-size:16px}
+select{background:#183529;color:white;border:1px solid #426451}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 progress{width:100%;accent-color:#52e5ad}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
-small{color:#9db9aa}
+table{width:100%;font-size:13px;border-collapse:collapse}
+td,th{padding:8px 3px;text-align:right;border-bottom:1px solid #28513d}
+td:first-child,th:first-child{text-align:left}
 </style>
 </head>
 <body>
 <main>
-<h1>BOAT ONE AI PRO v2</h1>
-<p>実データ分析・統計学習</p>
+<h1>BOAT ONE AI PRO v3</h1>
+<p>過去実データ・検証専用</p>
 
 <div class="grid">
-<div class="card">
-<div class="label">保存レース数（今回）</div>
-<div class="value" id="count">0</div>
+<div class="tile">
+<small>保存済みレース</small>
+<strong id="count">—</strong>
 </div>
-<div class="card">
-<div class="label">検証レース数</div>
-<div class="value" id="tested">0</div>
+<div class="tile">
+<small>独立検証レース</small>
+<strong id="test">—</strong>
 </div>
-<div class="card">
-<div class="label">初期仮想資金</div>
-<div class="value">¥10,000</div>
+<div class="tile">
+<small>仮想初期資金</small>
+<strong>¥10,000</strong>
 </div>
-<div class="card">
-<div class="label">日次上限</div>
-<div class="value">¥3,000</div>
+<div class="tile">
+<small>日次投票総額上限</small>
+<strong>¥3,000</strong>
 </div>
 </div>
 
-<section class="card">
-<h2>データ取得・学習</h2>
+<section>
+<h2>保存データ・追加取得</h2>
 <select id="days">
-<option value="7">過去7日</option>
 <option value="30">過去30日</option>
 <option value="90">過去90日</option>
-<option value="180">過去180日</option>
 <option value="365" selected>過去365日</option>
 </select>
-<button id="run">取得・学習開始</button>
-<button id="stop" disabled>一時停止</button>
-<progress id="progress" value="0" max="100"></progress>
-<pre id="status">待機中</pre>
+<button id="sync">未取得日のみ取得・検証</button>
+<button id="run">保存済みデータだけで検証</button>
+<button id="stop" disabled>停止</button>
+<progress id="progress" value="0" max="1"></progress>
+<pre id="status">読込中</pre>
 </section>
 
-<section class="card">
-<h2>モデル比較・予測精度</h2>
-<pre id="result">検証結果待ち</pre>
-<button id="restore">前回の結果を表示</button>
+<section>
+<h2>モデル比較・独立検証</h2>
+<pre id="result">未検証</pre>
+<div id="cal"></div>
 </section>
 
-<section class="card">
-<h2>データ管理</h2>
-<pre id="storage">日別に自動保存します。</pre>
-<button id="export">保存データを出力</button>
+<section>
+<h2>過去の仮想収支</h2>
+<pre id="profit">未検証</pre>
 <small>
-過去レースの研究・精度検証用です。
-実際の投票機能、利益保証はありません。
+各レースの固定1点・100円による過去検証。
+日付内の順序は会場・レース番号順で、
+即時精算を仮定しています。
+実際の締切順ではありません。
+締切前オッズは保存されていないため、
+期待値選別の検証ではありません。
 </small>
+</section>
+
+<section>
+<h2>保存・バックアップ</h2>
+<button id="restore">前回の結果を表示</button>
+<button id="export">保存データを出力</button>
+<label>
+v2のJSONバックアップを読み込む
+<input id="import" type="file" accept=".json,application/json">
+</label>
+<p><small>
+端末内に保存します。
+ブラウザのデータ削除で消える場合があります。
+利益保証・実投票・当日推奨はありません。
+</small></p>
 </section>
 </main>
 
 <script>
-const $=id=>document.getElementById(id);
+const $=x=>document.getElementById(x);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const keys=[];
-let stopped=false;
+const keys=[],triples=[];
+let stopped=false,busy=false;
 
-for(let a=1;a<=6;a++)
-for(let b=1;b<=6;b++)
-for(let c=1;c<=6;c++){
- if(a!==b&&a!==c&&b!==c)
- keys.push([a,b,c].join("-"));
-}
-
-const dbReady=new Promise((resolve,reject)=>{
- const q=indexedDB.open("boat-one-pro-v2",1);
- q.onupgradeneeded=()=>{
-  q.result.createObjectStore("days");
- };
- q.onsuccess=()=>resolve(q.result);
- q.onerror=()=>reject(q.error);
-});
-
-async function readDay(day){
- const db=await dbReady;
- return new Promise((resolve,reject)=>{
-  const q=db.transaction("days","readonly")
-   .objectStore("days").get(day);
-  q.onsuccess=()=>resolve(q.result);
-  q.onerror=()=>reject(q.error);
- });
-}
-
-async function writeDay(day,rows){
- const db=await dbReady;
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction("days","readwrite");
-  tx.objectStore("days").put(rows,day);
-  tx.oncomplete=()=>resolve();
-  tx.onerror=()=>reject(tx.error);
-  tx.onabort=()=>reject(tx.error);
- });
-}
-
-function dateKey(offset){
- return new Date(
-  Date.now()+9*3600000-offset*86400000
- ).toISOString().slice(0,10).replaceAll("-","");
-}
-
-async function fetchDay(day){
- const url="https://turnmark.github.io/api/v1/"
- +day.slice(0,4)+"/"+day+".json";
-
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),15000);
-
- try{
-  const res=await fetch(url,{
-   signal:controller.signal
-  });
-  if(!res.ok)throw Error("HTTP "+res.status);
-  return await res.json();
- }finally{
-  clearTimeout(timer);
+for(let a=0;a<6;a++)
+for(let b=0;b<6;b++)
+for(let c=0;c<6;c++){
+ if(a!==b&&a!==c&&b!==c){
+  triples.push([a,b,c]);
+  keys.push([a+1,b+1,c+1].join('-'));
  }
 }
 
-function numeric(x){
- if(x===null||x===undefined||x==="")return null;
- const n=Number(x);
- return Number.isFinite(n)?n:null;
+const keyIndex=new Map(keys.map((k,i)=>[k,i]));
+
+const dbReady=new Promise((ok,no)=>{
+ const q=indexedDB.open('boat-one-pro-v2',1);
+ q.onupgradeneeded=()=>{
+  q.result.createObjectStore('days');
+ };
+ q.onsuccess=()=>ok(q.result);
+ q.onerror=()=>no(q.error);
+});
+
+async function op(mode,fn){
+ const db=await dbReady;
+ return new Promise((ok,no)=>{
+  const tx=db.transaction('days',mode);
+  const q=fn(tx.objectStore('days'));
+  tx.oncomplete=()=>ok(q.result);
+  tx.onabort=tx.onerror=()=>{
+   no(tx.error||Error('保存エラー'));
+  };
+ });
+}
+
+const read=d=>op('readonly',s=>s.get(d));
+const write=(d,r)=>op('readwrite',s=>s.put(r,d));
+const all=()=>op('readonly',s=>s.getAll());
+
+function number(x){
+ if(x===null||x===undefined||x==='')return null;
+ return Number.isFinite(Number(x))?Number(x):null;
+}
+
+function valid(r){
+ return r&&typeof r.id==='string'
+ &&/^\d{8}$/.test(r.day)
+ &&keyIndex.has(r.combo)
+ &&Array.isArray(r.features)
+ &&r.features.length===6
+ &&r.features.every(a=>
+  Array.isArray(a)&&a.length===5
+  &&a.every(v=>v===null||Number.isFinite(v))
+ );
+}
+
+function unique(rows){
+ return [...new Map(
+  rows.filter(valid).map(r=>[r.id,r])
+ ).values()].sort((a,b)=>
+  a.day.localeCompare(b.day)
+  ||a.id.localeCompare(b.id,undefined,{numeric:true})
+ );
 }
 
 function extract(doc,day){
- const out=[];
- const stadiums=doc.programs?.stadiums||{};
+ const rows=[];
+ for(const s of Object.values(
+  doc.programs?.stadiums||{}
+ )){
+ for(const r of Object.values(s.races||{})){
+  const p=r.result?.payouts?.trifecta;
+  if(!Array.isArray(p)||p.length!==1
+  ||r.result?.refunds?.length
+  ||!keyIndex.has(p[0].combination))continue;
 
- for(const stadium of Object.values(stadiums)){
- for(const race of Object.values(stadium.races||{})){
-  const res=race.result;
-  const payouts=res?.payouts?.trifecta;
+  const features=Array.from({length:6},(_,i)=>{
+   const a=r.racers?.[i+1]||{};
+   const b=r.preview?.racers?.[i+1]||{};
+   return [
+    a.national_win_rate,
+    a.local_win_rate,
+    a.motor_top_2_percent,
+    a.boat_top_2_percent,
+    b.exhibition_time
+   ].map(number);
+  });
 
-  if(!Array.isArray(payouts))continue;
-  if(payouts.length!==1)continue;
-  if(res?.refunds?.length)continue;
-
-  const combo=payouts[0].combination;
-  if(!keys.includes(combo))continue;
-
-  const features=[];
-
-  for(let i=1;i<=6;i++){
-   const r=race.racers?.[String(i)]||{};
-   const p=race.preview?.racers?.[String(i)]||{};
-
-   features.push([
-    numeric(r.national_win_rate),
-    numeric(r.local_win_rate),
-    numeric(r.motor_top_2_percent),
-    numeric(r.boat_top_2_percent),
-    numeric(p.exhibition_time)
-   ]);
-  }
-
-  out.push({
+  rows.push({
    day,
-   id:day+"-"+race.stadium_number+"-"+race.race_number,
-   stadium:String(race.stadium_number),
-   combo,
-   payout:numeric(payouts[0].amount),
+   id:day+'-'+r.stadium_number+'-'+r.race_number,
+   stadium:String(r.stadium_number),
+   combo:p[0].combination,
+   payout:number(p[0].amount),
    features
   });
- }
- }
- return out;
+ }}
+ return unique(rows);
 }
 
-async function loadDay(day){
- const old=await readDay(day);
- if(Array.isArray(old)&&old.length){
-  return {rows:old,cached:true};
- }
-
- let error;
- for(let attempt=0;attempt<3;attempt++){
-  if(stopped)throw Error("停止");
+async function fetchDay(d){
+ let err;
+ for(let i=0;i<3;i++){
+  if(stopped)throw Error('停止');
+  const c=new AbortController();
+  const t=setTimeout(()=>c.abort(),15000);
   try{
-   const rows=extract(await fetchDay(day),day);
-
-   if(!rows.length)
-    throw Error("有効データなし");
-
-   await writeDay(day,rows);
-   return {rows,cached:false};
+   const r=await fetch(
+    'https://turnmark.github.io/api/v1/'
+    +d.slice(0,4)+'/'+d+'.json',
+    {signal:c.signal}
+   );
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const rows=extract(await r.json(),d);
+   if(!rows.length)throw Error('有効レースなし');
+   return rows;
   }catch(e){
-   error=e;
-   if(attempt<2)await wait(1000*(attempt+1));
+   err=e;
+   if(i<2)await wait(800*(i+1));
+  }finally{
+   clearTimeout(t);
   }
  }
- throw error;
+ throw err;
 }
 
-function trainFrequency(rows){
- const global=Object.fromEntries(
-  keys.map(k=>[k,1])
- );
+function freqTrain(rows){
+ const global=Array(120).fill(1);
  const venues={};
-
  for(const r of rows){
-  global[r.combo]++;
-
-  if(!venues[r.stadium])
-   venues[r.stadium]={n:0,c:{}};
-
-  const v=venues[r.stadium];
+  const k=keyIndex.get(r.combo);
+  global[k]++;
+  const v=venues[r.stadium]??={
+   n:0,c:Array(120).fill(0)
+  };
   v.n++;
-  v.c[r.combo]=(v.c[r.combo]||0)+1;
+  v.c[k]++;
  }
-
  return {global,venues,n:rows.length};
 }
 
-function frequencyProb(model,r){
- return keys.map(k=>{
-  const base=model.global[k]/(model.n+120);
-  const v=model.venues[r.stadium];
-
-  if(!v)return base;
-
-  return ((v.c[k]||0)+100*base)/(v.n+100);
+function freq(m,r){
+ const v=m.venues[r.stadium];
+ return m.global.map((n,k)=>{
+  const p=n/(m.n+120);
+  return v?(v.c[k]+100*p)/(v.n+100):p;
  });
 }
 
-function relativeFeatures(r){
- const result=[];
- for(let i=0;i<6;i++){
-  const x=[1, i===0?1:0, i/5];
+function features(r){
+ const x=Array.from(
+  {length:6},(_,i)=>[1,i===0?1:0,i/5]
+ );
 
-  for(let j=0;j<5;j++){
-   const vals=r.features.map(a=>a[j])
-    .filter(v=>v!==null&&Number.isFinite(v));
+ for(let j=0;j<5;j++){
+  const vals=r.features.map(a=>a[j])
+   .filter(v=>v!==null);
 
-   const avg=vals.length?
-    vals.reduce((s,v)=>s+v,0)/vals.length:0;
+  const avg=vals.length?
+   vals.reduce((a,b)=>a+b,0)/vals.length:0;
 
-   const sd=vals.length?
-    Math.sqrt(vals.reduce(
-     (s,v)=>s+(v-avg)**2,0
-    )/vals.length):0;
+  const sd=vals.length?
+   Math.sqrt(vals.reduce(
+    (s,v)=>s+(v-avg)**2,0
+   )/vals.length):0;
 
-   const value=r.features[i][j];
-
-   x.push(value===null?0:
-    Math.max(-3,Math.min(3,
-     (value-avg)/Math.max(sd,0.0001)
-    ))
+  for(let i=0;i<6;i++){
+   const v=r.features[i][j];
+   x[i].push(
+    v===null?0:Math.max(-3,Math.min(
+     3,(v-avg)/Math.max(sd,.0001)
+    )),
+    v===null?1:0
    );
-
-   x.push(value===null?1:0);
   }
-  result.push(x);
  }
- return result;
+ return x;
+}
+
+function softmax(a){
+ const m=Math.max(...a);
+ const v=a.map(z=>Math.exp(z-m));
+ const s=v.reduce((a,b)=>a+b,0);
+ return v.map(z=>z/s);
 }
 
 function dot(a,b){
  return a.reduce((s,v,i)=>s+v*b[i],0);
 }
 
-function softmax(values){
- const max=Math.max(...values);
- const ex=values.map(v=>Math.exp(v-max));
- const total=ex.reduce((s,v)=>s+v,0);
- return ex.map(v=>v/total);
-}
+async function train(rows){
+ const w=Array(13).fill(0);
 
-async function trainRelative(rows){
- const weights=new Array(13).fill(0);
-
- for(let epoch=0;epoch<6;epoch++){
-  if(stopped)throw Error("停止");
-
-  const rate=0.015/(1+epoch*0.4);
+ for(let e=0;e<6;e++){
+  const rate=.015/(1+e*.4);
 
   for(let i=0;i<rows.length;i++){
    const r=rows[i];
-   const x=relativeFeatures(r);
+   const x=features(r);
+   const p=softmax(x.map(a=>dot(a,w)));
    const y=Number(r.combo[0])-1;
 
-   const p=softmax(
-    x.map(a=>dot(a,weights))
-   );
-
-   for(let j=0;j<weights.length;j++){
+   for(let j=0;j<w.length;j++){
     let g=0;
-    for(let b=0;b<6;b++)
+    for(let b=0;b<6;b++){
      g+=((b===y?1:0)-p[b])*x[b][j];
-
-    weights[j]+=rate*(g-0.001*weights[j]);
+    }
+    w[j]+=rate*(g-.001*w[j]);
    }
 
    if(i%1000===0){
+    if(stopped)throw Error('停止');
     await wait(0);
-    if(stopped)throw Error("停止");
    }
   }
 
-  $("status").textContent=
-   "相対性能モデル学習 "+(epoch+1)+"/6";
-  await wait(0);
+  $('status').textContent='学習 '+(e+1)+'/6';
  }
- return weights;
+ return w;
 }
 
-function relativeProb(weights,r){
- const w=softmax(
-  relativeFeatures(r).map(x=>dot(x,weights))
+function relative(w,r){
+ const a=softmax(
+  features(r).map(x=>dot(x,w))
  );
 
- const p=keys.map(k=>{
-  const [a,b,c]=k.split("-").map(v=>Number(v)-1);
-  return w[a]*w[b]/Math.max(1-w[a],1e-12)
-   *w[c]/Math.max(1-w[a]-w[b],1e-12);
- });
+ const p=triples.map(([i,j,k])=>
+  a[i]*a[j]/Math.max(1-a[i],1e-12)
+  *a[k]/Math.max(1-a[i]-a[j],1e-12)
+ );
 
- const sum=p.reduce((s,v)=>s+v,0);
- return p.map(v=>v/sum);
+ const s=p.reduce((a,b)=>a+b,0);
+ return p.map(v=>v/s);
+}
+
+function mix(f,p,a){
+ return f.map((v,i)=>v*(1-a)+p[i]*a);
+}
+
+function temp(p,t){
+ const q=p.map(v=>
+  Math.pow(Math.max(v,1e-15),1/t)
+ );
+ const s=q.reduce((a,b)=>a+b,0);
+ return q.map(v=>v/s);
+}
+
+function argmax(p){
+ return p.reduce((k,v,i)=>v>p[k]?i:k,0);
 }
 
 async function evaluate(rows){
- const unique=[...new Map(
-  rows.map(r=>[r.id,r])
- ).values()].sort((a,b)=>a.day.localeCompare(b.day));
+ const ds=[...new Set(rows.map(r=>r.day))];
 
- const dates=[...new Set(unique.map(r=>r.day))];
+ if(ds.length<5)throw Error('最低5日分必要');
 
- if(dates.length<3)
-  throw Error("有効データ不足");
+ const c1=ds[Math.floor(ds.length*.6)];
+ const c2=ds[Math.floor(ds.length*.8)];
 
- const cut=dates[Math.floor(dates.length*0.7)];
+ const tr=rows.filter(r=>r.day<c1);
+ const cal=rows.filter(r=>r.day>=c1&&r.day<c2);
+ const te=rows.filter(r=>r.day>=c2);
 
- const train=unique.filter(r=>r.day<cut);
- const test=unique.filter(r=>r.day>=cut);
+ if(Math.min(tr.length,cal.length,te.length)<30)
+  throw Error('各期間30レース以上必要');
 
- if(train.length<30||test.length<30)
-  throw Error("学習・検証データ不足");
+ const f=freqTrain(tr);
+ const w=await train(tr);
+ const grid=[];
 
- const freq=trainFrequency(train);
- const weights=await trainRelative(train);
+ for(const a of [0,.25,.5,.75,1])
+ for(const t of [.8,1,1.2,1.5])
+  grid.push({a,t,loss:0});
 
- let lf=0,lr=0,le=0,coverage=0;
+ for(let i=0;i<cal.length;i++){
+  const r=cal[i];
+  const q=freq(f,r);
+  const p=relative(w,r);
+  const y=keyIndex.get(r.combo);
 
- for(let i=0;i<test.length;i++){
-  const r=test[i];
-  const y=keys.indexOf(r.combo);
+  for(const g of grid){
+   g.loss-=Math.log(Math.max(
+    temp(mix(q,p,g.a),g.t)[y],1e-15
+   ));
+  }
 
-  const f=frequencyProb(freq,r);
-  const p=relativeProb(weights,r);
+  if(i%250===0){
+   if(stopped)throw Error('停止');
+   await wait(0);
+  }
+ }
 
-  lf-=Math.log(Math.max(f[y],1e-12));
-  lr-=Math.log(Math.max(p[y],1e-12));
-  le-=Math.log(Math.max(
-   (f[y]+p[y])/2,1e-12
-  ));
+ grid.sort((a,b)=>a.loss-b.loss);
 
-  if(r.features.every(
-   a=>a[0]!==null&&a[2]!==null
-  ))coverage++;
+ const best=grid[0];
+ const loss=[0,0,0,0];
+
+ const bins=Array.from(
+  {length:10},()=>({n:0,p:0,h:0})
+ );
+
+ let balance=10000,spent=0,paid=0;
+ let peak=10000,draw=0,hits=0;
+ let day='',daily=0,skip=0;
+
+ for(let i=0;i<te.length;i++){
+  const r=te[i];
+  const q=freq(f,r);
+  const p=relative(w,r);
+  const z=temp(mix(q,p,best.a),best.t);
+  const y=keyIndex.get(r.combo);
+
+  [q,p,mix(q,p,.5),z].forEach((v,j)=>{
+   loss[j]-=Math.log(Math.max(v[y],1e-15));
+  });
+
+  const k=argmax(z);
+  const b=bins[Math.min(9,Math.floor(z[k]*10))];
+
+  b.n++;
+  b.p+=z[k];
+  b.h+=Number(k===y);
+
+  if(day!==r.day){
+   daily=0;
+   day=r.day;
+  }
+
+  if(!Number.isFinite(r.payout)||r.payout<=0){
+   skip++;
+  }else if(balance>=100&&daily<3000){
+   spent+=100;
+   daily+=100;
+
+   const ret=k===y?r.payout:0;
+   hits+=Number(k===y);
+   paid+=ret;
+   balance+=ret-100;
+
+   peak=Math.max(peak,balance);
+   draw=Math.max(draw,peak-balance);
+  }
 
   if(i%500===0){
+   if(stopped)throw Error('停止');
    await wait(0);
-   if(stopped)throw Error("停止");
   }
  }
 
  return {
-  train:train.length,
-  test:test.length,
-  baseline:Math.log(120),
-  frequency:lf/test.length,
-  relative:lr/test.length,
-  ensemble:le/test.length,
-  coverage:coverage/test.length*100,
-  cut
+  train:tr.length,
+  cal:cal.length,
+  test:te.length,
+  c1,c2,
+  loss:loss.map(v=>v/te.length),
+  best,bins,
+  spent,paid,balance,draw,hits,skip,
+  model:{f,w,a:best.a,t:best.t},
+  coverage:te.filter(r=>
+   r.features.every(a=>a[0]!==null&&a[2]!==null)
+  ).length/te.length
  };
 }
 
 function show(r){
- $("tested").textContent=r.test.toLocaleString();
+ $('test').textContent=r.test.toLocaleString();
 
- $("result").textContent=
-  "学習："+r.train.toLocaleString()+"件\n"+
-  "未学習検証："+r.test.toLocaleString()+"件\n"+
-  "検証開始日："+r.cut+"\n\n"+
-  "対数損失（小さいほど良い）\n"+
-  "均等確率："+r.baseline.toFixed(4)+"\n"+
-  "会場別頻度："+r.frequency.toFixed(4)+"\n"+
-  "相対性能："+r.relative.toFixed(4)+"\n"+
-  "統合モデル："+r.ensemble.toFixed(4)+"\n\n"+
-  "選手・モーター情報充足率："+
-   r.coverage.toFixed(1)+"%\n"+
-  "取得失敗："+r.failed+"日\n"+
-  "収益性：未検証";
+ $('result').textContent=
+  '学習 '+r.train+'件\n'+
+  '調整 '+r.cal+'件\n'+
+  '独立検証 '+r.test+'件\n\n'+
+  '調整開始 '+r.c1+'\n'+
+  '検証開始 '+r.c2+'\n\n'+
+  '対数損失（小さいほど良い）\n'+
+  '均等確率 '+Math.log(120).toFixed(4)+'\n'+
+  '会場頻度 '+r.loss[0].toFixed(4)+'\n'+
+  '相対性能 '+r.loss[1].toFixed(4)+'\n'+
+  '固定統合 '+r.loss[2].toFixed(4)+'\n'+
+  '校正統合 '+r.loss[3].toFixed(4)+'\n\n'+
+  '相対モデル比率 '+r.best.a+'\n'+
+  '温度 '+r.best.t+'\n'+
+  '選手・モーター充足率 '+
+  (r.coverage*100).toFixed(1)+'%\n'+
+  '取得失敗 '+(r.failed??0)+'日';
+
+ const t=document.createElement('table');
+
+ t.innerHTML=
+  '<tr><th>確率帯</th><th>件数</th>'+
+  '<th>平均予測</th><th>実績</th></tr>';
+
+ r.bins.forEach((b,i)=>{
+  if(!b.n)return;
+  const row=t.insertRow();
+
+  [
+   i*10+'–'+(i+1)*10+'%',
+   b.n,
+   (b.p/b.n*100).toFixed(1)+'%',
+   (b.h/b.n*100).toFixed(1)+'%'
+  ].forEach(v=>{
+   row.insertCell().textContent=v;
+  });
+ });
+
+ $('cal').replaceChildren(t);
+
+ $('profit').textContent=
+  '投票総額 '+r.spent.toLocaleString()+'円\n'+
+  '払戻 '+r.paid.toLocaleString()+'円\n'+
+  '回収率 '+
+   (r.spent?(100*r.paid/r.spent).toFixed(2)+'%':'—')+
+   '\n'+
+  '仮想残高 '+r.balance.toLocaleString()+'円\n'+
+  '最大資金減少 '+r.draw.toLocaleString()+'円\n'+
+  '的中 '+r.hits+'件 / 投票 '+r.spent/100+'件\n'+
+  '払戻欠損除外 '+r.skip+'件';
 }
 
-$("run").onclick=async()=>{
+async function refresh(){
+ const rows=unique((await all()).flat());
+ $('count').textContent=rows.length.toLocaleString();
+ return rows;
+}
+
+function lock(v){
+ busy=v;
+ for(const id of [
+  'sync','run','export','restore','import'
+ ]){
+  $(id).disabled=v;
+ }
+ $('stop').disabled=!v;
+}
+
+async function start(sync){
+ if(busy)return;
+
+ lock(true);
  stopped=false;
-
- $("run").disabled=true;
- $("stop").disabled=false;
- $("export").disabled=true;
- $("tested").textContent="—";
- $("result").textContent="検証中";
-
- const days=Number($("days").value);
- const rows=[];
- let failed=0,cached=0;
-
- $("progress").max=days;
- $("progress").value=0;
+ let failed=0;
 
  try{
-  for(let i=days;i>=1;i--){
-   if(stopped)break;
-   const day=dateKey(i);
+  if(sync){
+   const n=Number($('days').value);
+   $('progress').max=n;
 
-   try{
-    const data=await loadDay(day);
-    rows.push(...data.rows);
-    if(data.cached)cached++;
-    else await wait(300);
-   }catch(e){
-    if(!stopped)failed++;
+   for(let i=n;i>=1;i--){
+    if(stopped)throw Error('停止');
+
+    const d=new Date(
+     Date.now()+9*3600000-i*86400000
+    ).toISOString().slice(0,10).replaceAll('-','');
+
+    try{
+     const old=await read(d);
+
+     if(!old?.some(valid)){
+      await write(d,await fetchDay(d));
+      await wait(300);
+     }
+    }catch(e){
+     if(stopped)throw e;
+     failed++;
+    }
+
+    $('progress').value=n-i+1;
+    $('status').textContent=d+' / 失敗 '+failed+'日';
+
+    if(i%10===0)await refresh();
    }
-
-   $("count").textContent=
-    rows.length.toLocaleString();
-
-   $("progress").value=days-i+1;
-
-   $("status").textContent=
-    "取得日："+day+"\n"+
-    "取得済み："+rows.length+"レース\n"+
-    "保存データ再利用："+cached+"日\n"+
-    "取得失敗："+failed+"日";
-
-   await wait(0);
   }
 
-  if(stopped){
-   $("status").textContent=
-    "停止しました。取得済みデータは保存されています。";
-   return;
-  }
+  const rows=await refresh();
+  $('status').textContent='検証開始';
 
-  $("status").textContent="モデル学習中";
-  const report=await evaluate(rows);
-
-  report.failed=failed;
+  const r=await evaluate(rows);
+  r.failed=failed;
 
   localStorage.setItem(
-   "boat-one-report-v2",
-   JSON.stringify(report)
+   'boat-one-report-v3',JSON.stringify(r)
   );
 
-  show(report);
+  show(r);
+  $('status').textContent='検証完了・モデル保存済み';
 
-  $("status").textContent="学習・検証完了";
  }catch(e){
-  $("status").textContent="処理停止："+e.message;
+  $('status').textContent=
+   e.message+'（取得済みデータは保持）';
  }finally{
-  $("run").disabled=false;
-  $("stop").disabled=true;
-  $("export").disabled=false;
+  lock(false);
+ }
+}
+
+$('sync').onclick=()=>start(true);
+$('run').onclick=()=>start(false);
+$('stop').onclick=()=>stopped=true;
+
+$('restore').onclick=()=>{
+ try{
+  const r=localStorage.getItem('boat-one-report-v3');
+  if(r)show(JSON.parse(r));
+  else $('result').textContent='保存結果なし';
+ }catch(e){
+  $('status').textContent=e.message;
  }
 };
 
-$("stop").onclick=()=>{stopped=true;};
-
-$("restore").onclick=()=>{
- const r=localStorage.getItem("boat-one-report-v2");
- if(r)show(JSON.parse(r));
- else $("result").textContent="保存結果なし";
+$('export').onclick=async()=>{
+ try{
+  const b=new Blob(
+   [JSON.stringify(await refresh())],
+   {type:'application/json'}
+  );
+  const u=URL.createObjectURL(b);
+  const a=document.createElement('a');
+  a.href=u;
+  a.download='boat-history-v3.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),30000);
+ }catch(e){
+  $('status').textContent=e.message;
+ }
 };
 
-$("export").onclick=async()=>{
+$('import').onchange=async e=>{
+ if(!e.target.files[0]||busy)return;
+ lock(true);
+
  try{
-  const db=await dbReady;
-
-  const all=await new Promise((resolve,reject)=>{
-   const q=db.transaction("days","readonly")
-    .objectStore("days").getAll();
-   q.onsuccess=()=>resolve(q.result);
-   q.onerror=()=>reject(q.error);
-  });
-
-  const blob=new Blob(
-   [JSON.stringify(all.flat())],
-   {type:"application/json"}
+  const data=JSON.parse(
+   await e.target.files[0].text()
   );
 
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download="boat-history.json";
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  if(!Array.isArray(data)||!data.length
+   ||!data.every(valid)){
+   throw Error('v2/v3形式のJSONではありません');
+  }
+
+  const days=new Map();
+
+  for(const r of data){
+   if(!days.has(r.day))days.set(r.day,[]);
+   days.get(r.day).push(r);
+  }
+
+  for(const [d,rs] of days){
+   await write(d,unique([
+    ...(await read(d)||[]),...rs
+   ]));
+  }
+
+  await refresh();
+  $('status').textContent='バックアップ読込完了';
+
  }catch(e){
-  $("storage").textContent=e.message;
+  $('status').textContent=e.message;
+ }finally{
+  lock(false);
  }
 };
+
+refresh().then(()=>{
+ $('status').textContent='保存済みデータ読込完了';
+ $('restore').click();
+}).catch(e=>{
+ $('status').textContent=e.message;
+});
 </script>
 </body>
 </html>
