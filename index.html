@@ -1,1 +1,318 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOAT ONE AI PRO</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:18px;
+ background:#081710;
+ color:#e5fff0;
+ font-family:system-ui,sans-serif;
+}
+main{max-width:650px;margin:auto}
+h1{color:#52e5ad;font-size:27px}
+h2{font-size:18px}
+.card{
+ background:#10271d;
+ border:1px solid #28513d;
+ border-radius:16px;
+ padding:16px;
+ margin-bottom:14px;
+}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+.label{color:#9db9aa;font-size:12px}
+.value{font-size:25px;font-weight:bold}
+button{
+ width:100%;
+ padding:15px;
+ border:0;
+ border-radius:12px;
+ background:#52e5ad;
+ color:#10271d;
+ font-size:16px;
+ font-weight:bold;
+ margin:8px 0;
+}
+button:disabled{opacity:.5}
+select,input{
+ width:100%;
+ padding:12px;
+ background:#183529;
+ color:white;
+ border:1px solid #426451;
+ border-radius:8px;
+ font-size:16px;
+}
+progress{
+ width:100%;
+ accent-color:#52e5ad;
+}
+pre{
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ line-height:1.7;
+}
+small{color:#9db9aa}
+</style>
+</head>
+<body>
+<main>
+<h1>BOAT ONE AI PRO</h1>
+<p>過去レース分析・研究システム</p>
+
+<div class="grid">
+ <div class="card">
+  <div class="label">初期仮想資金</div>
+  <div class="value">¥10,000</div>
+ </div>
+ <div class="card">
+  <div class="label">日次上限</div>
+  <div class="value">¥3,000</div>
+ </div>
+ <div class="card">
+  <div class="label">取得レース</div>
+  <div class="value" id="count">0</div>
+ </div>
+ <div class="card">
+  <div class="label">検証レース</div>
+  <div class="value" id="tested">0</div>
+ </div>
+</div>
+
+<section class="card">
+<h2>実データ取得・統計学習</h2>
+<label>取得期間</label>
+<select id="days">
+ <option value="7">過去7日</option>
+ <option value="30" selected>過去30日</option>
+ <option value="90">過去90日</option>
+ <option value="180">過去180日</option>
+ <option value="365">過去365日</option>
+</select>
+<button id="run">実データ取得・学習開始</button>
+<progress id="progress" value="0" max="100"></progress>
+<pre id="status">未実行</pre>
+</section>
+
+<section class="card">
+<h2>予測精度検証</h2>
+<pre id="result">学習結果待ち</pre>
+</section>
+
+<section class="card">
+<h2>データ管理</h2>
+<button id="restore">前回の検証結果を表示</button>
+<small>
+過去の着順頻度を学習する統計モデルです。
+利益保証・実際の投票機能はありません。
+</small>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const combinations = [];
+
+for(let a=1;a<=6;a++){
+ for(let b=1;b<=6;b++){
+  for(let c=1;c<=6;c++){
+   if(a!==b && b!==c && a!==c){
+    combinations.push(`${a}-${b}-${c}`);
+   }
+  }
+ }
+}
+
+function dateKey(offset){
+ const date = new Date(
+  Date.now()+9*3600000-offset*86400000
+ );
+ return date.toISOString()
+  .slice(0,10).replaceAll("-","");
+}
+
+async function fetchData(day){
+ const url =
+ "https://turnmark.github.io/api/v1/"
+ +day.slice(0,4)+"/"+day+".json";
+
+ const controller = new AbortController();
+ const timer = setTimeout(
+  ()=>controller.abort(),15000
+ );
+
+ try{
+  const response = await fetch(url,{
+   signal:controller.signal
+  });
+  if(!response.ok){
+   throw new Error("HTTP "+response.status);
+  }
+  return await response.json();
+ }finally{
+  clearTimeout(timer);
+ }
+}
+
+function extract(data,day){
+ const rows=[];
+ const stadiums=data.programs?.stadiums||{};
+
+ for(const stadium of Object.values(stadiums)){
+  for(const race of Object.values(stadium.races||{})){
+   const result=race.result;
+   const payouts=result?.payouts?.trifecta;
+
+   if(!Array.isArray(payouts)) continue;
+   if(payouts.length!==1) continue;
+   if(result?.refunds?.length) continue;
+
+   const combo=payouts[0].combination;
+
+   if(!combinations.includes(combo)) continue;
+
+   rows.push({
+    day,
+    combo,
+    stadium:String(race.stadium_number||""),
+    payout:Number(payouts[0].amount)||0
+   });
+  }
+ }
+ return rows;
+}
+
+function evaluate(rows){
+ const dates=[...new Set(
+  rows.map(r=>r.day)
+ )].sort();
+
+ if(dates.length<3){
+  throw new Error("有効な日数が不足しています");
+ }
+
+ const cut=dates[Math.floor(dates.length*0.7)];
+ const train=rows.filter(r=>r.day<cut);
+ const test=rows.filter(r=>r.day>=cut);
+
+ if(train.length<30 || test.length<30){
+  throw new Error("学習データ不足");
+ }
+
+ const counts={};
+ for(const combo of combinations){
+  counts[combo]=1;
+ }
+
+ for(const race of train){
+  counts[race.combo]++;
+ }
+
+ let loss=0;
+ for(const race of test){
+  const p=counts[race.combo]/(train.length+120);
+  loss-=Math.log(p);
+ }
+
+ const logloss=loss/test.length;
+ const baseline=Math.log(120);
+ const improvement=(1-logloss/baseline)*100;
+
+ return {
+  train:train.length,
+  test:test.length,
+  logloss,
+  baseline,
+  improvement
+ };
+}
+
+function show(report){
+ $("count").textContent=
+  (report.train+report.test).toLocaleString();
+
+ $("tested").textContent=
+  report.test.toLocaleString();
+
+ $("result").textContent=
+  "学習レース："+report.train+"件\n"+
+  "未学習検証："+report.test+"件\n"+
+  "予測誤差："+report.logloss.toFixed(4)+"\n"+
+  "均等モデル："+report.baseline.toFixed(4)+"\n"+
+  "誤差改善率："+report.improvement.toFixed(2)+"%\n"+
+  "取得失敗日数："+report.failed+"\n"+
+  "収益性：未検証";
+}
+
+$("run").onclick=async function(){
+ const days=Number($("days").value);
+ const rows=[];
+ let failed=0;
+
+ $("run").disabled=true;
+ $("progress").max=days;
+ $("progress").value=0;
+
+ try{
+  for(let i=days;i>=1;i--){
+   const day=dateKey(i);
+
+   try{
+    const data=await fetchData(day);
+    const races=extract(data,day);
+    rows.push(...races);
+    if(!races.length) failed++;
+   }catch(error){
+    failed++;
+   }
+
+   $("count").textContent=
+    rows.length.toLocaleString();
+
+   $("progress").value=days-i+1;
+
+   $("status").textContent=
+    "取得日："+day+"\n"+
+    "取得済み："+rows.length+"レース\n"+
+    "取得失敗："+failed+"日";
+
+   await new Promise(r=>setTimeout(r,300));
+  }
+
+  const report=evaluate(rows);
+  report.failed=failed;
+
+  localStorage.setItem(
+   "boat-one-report",JSON.stringify(report)
+  );
+
+  show(report);
+  $("status").textContent="検証完了";
+ }catch(error){
+  $("status").textContent=
+   "処理停止："+error.message;
+ }finally{
+  $("run").disabled=false;
+ }
+};
+
+$("restore").onclick=()=>{
+ const saved=localStorage.getItem("boat-one-report");
+ if(saved){
+  show(JSON.parse(saved));
+ }else{
+  $("result").textContent="保存データがありません";
+ }
+};
+</script>
+</body>
+</html>
