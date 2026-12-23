@@ -249,6 +249,12 @@ async function loadPicks(){
         const stake=bet.type==='複勝'?placeStake:winStake;
         c.append(el('div','買い目：'+bet.type+' 1号艇 '+yen(stake)+'（'+odds+'）','hit'));
       }
+      const spentTotal=placeStake+winStake;
+      const alloc=[];
+      if(placeStake)alloc.push('複勝 '+yen(placeStake)+'（'+Math.round(placeStake/spentTotal*100)+'%）');
+      if(winStake)alloc.push('単勝 '+yen(winStake)+'（'+Math.round(winStake/spentTotal*100)+'%）');
+      if(budget>spentTotal)alloc.push('見送り '+yen(budget-spentTotal));
+      c.append(el('div','オススメ分配：'+alloc.join('／'),'hit'));
       if(hasPlace&&!hasWin&&budget>500)
         c.append(el('small','複勝のみのレースは500円までが目安です（残りは見送り）'));
       const winBet=p.bets.find(b=>b.type==='単勝');
