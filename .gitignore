@@ -1,0 +1,5 @@
+data/
+download_errors.json
+__pycache__/
+.venv/
+*.pyc
