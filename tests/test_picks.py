@@ -35,6 +35,12 @@ class PicksTest(unittest.TestCase):
         self.assertEqual((cat, bets), (None, []))  # 桐生では単勝を買わない
         cat, bets = classify({'win': 1.5, 'place_low': 1.0, 'place_high': 1.5}, 5)
         self.assertEqual((cat, bets), (None, []))
+        cat, bets = classify({'win': 2.0, 'place_low': 1.8, 'place_high': 2.9}, 5, rank_number=1)
+        self.assertEqual(cat, 'tokusen_place')
+        cat, bets = classify({'win': 3.5, 'place_low': 1.2, 'place_high': 2.0}, 5, rank_number=2)
+        self.assertEqual(cat, 'tokusen_win')
+        cat, bets = classify({'win': 2.0, 'place_low': 1.5, 'place_high': 2.3}, 5)
+        self.assertEqual(cat, 'jun_place')
 
     def test_not_on_sale(self):
         self.assertIsNone(parse_boat1_odds('data=\n2\n'))

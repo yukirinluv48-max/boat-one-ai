@@ -92,6 +92,12 @@ def evaluate(rows, unit=100):
         return v is not None and v >= th
     categories = []
     for cat_id, name, cond, rule in (
+        ('tokusen_place', '特選：複勝のみ該当×A級 → 複勝',
+         lambda r: hit(r, 'boat1_place_odds_high', 2.5) and not hit(r, 'boat1_win_odds', 3.0) and r['x'][0, 8] <= 2, RULES[0]),
+        ('tokusen_win', '特選：単勝のみ該当×A級 → 単勝',
+         lambda r: hit(r, 'boat1_win_odds', 3.0) and not hit(r, 'boat1_place_odds_high', 2.5) and r['x'][0, 8] <= 2, RULES[1]),
+        ('jun_place', '準本命：複勝上限2.2〜2.5倍 → 複勝',
+         lambda r: 2.2 <= (r.get('boat1_place_odds_high') or 0) < 2.5 and not hit(r, 'boat1_win_odds', 3.0), RULES[0]),
         ('place_only', '複勝のみ該当 → 複勝',
          lambda r: hit(r, 'boat1_place_odds_high', 2.5) and not hit(r, 'boat1_win_odds', 3.0), RULES[0]),
         ('win_only', '単勝のみ該当 → 単勝',

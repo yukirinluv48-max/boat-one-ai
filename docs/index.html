@@ -192,10 +192,13 @@ async function loadPicks(){
       line.append(el('strong',venue+' '+p.race_number+'R'),
         el('small','締切 '+p.close_at.slice(11,16)+'（あと'+mins+'分）'));
       c.append(line);
-      const catLabel={place_only:'本命：複勝のみ該当（過去156%）',
+      const catLabel={tokusen_place:'★特選：複勝のみ該当×A級（過去171%）',
+        tokusen_win:'★特選：単勝のみ該当×A級（過去178%）',
+        place_only:'本命：複勝のみ該当（過去156%）',
         win_only:'本命：単勝のみ該当（過去134%）',
+        jun_place:'準本命：複勝2.2〜2.5倍（過去114%）',
         both:'控えめ：両方該当（複勝のみ・過去112%）'}[p.category];
-      if(catLabel)c.append(el('div',catLabel,p.category==='both'?'warn':'hit'));
+      if(catLabel)c.append(el('div',catLabel,(p.category==='both'||p.category==='jun_place')?'warn':'hit'));
       if(p.title)c.append(el('small',p.title+(p.subtitle?'／'+p.subtitle:'')));
       const b=el('div',null,'boats');
       const x=el('span','1','boat');
@@ -256,9 +259,9 @@ async function loadRecord(){
       +'／記録 '+d.entries.length+'件';
     const sum=$('recordSummary');
     sum.replaceChildren();
-    const labels={total:'全体',place_only:'複勝のみ該当',win_only:'単勝のみ該当',both:'両方該当'};
+    const labels={total:'全体',tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'複勝のみ該当',win_only:'単勝のみ該当',jun_place:'準本命・複勝',both:'両方該当'};
     const grid=el('div',null,'grid');
-    for(const key of ['total','place_only','win_only','both']){
+    for(const key of ['total','tokusen_place','tokusen_win','place_only','win_only','jun_place','both']){
       const s=(d.summary||{})[key];
       if(!s)continue;
       tile(grid,labels[key]+' 回収率（'+s.bets+'件）',pct(s.roi));
@@ -274,7 +277,7 @@ async function loadRecord(){
       line.append(el('strong',venue+' '+e.race_number+'R'),
         el('small',e.day+' 締切 '+e.close_at.slice(11,16)));
       c.append(line);
-      const catLabel={place_only:'複勝のみ該当',win_only:'単勝のみ該当',both:'両方該当'}[e.category]||'';
+      const catLabel={tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'複勝のみ該当',win_only:'単勝のみ該当',jun_place:'準本命・複勝',both:'両方該当'}[e.category]||'';
       c.append(el('small',catLabel+'／1号艇 '+(e.boat1_name||'')
         +'／単勝'+(e.boat1_win_odds??'—')+'倍・複勝'+(e.boat1_place_odds_low??'—')+'〜'+(e.boat1_place_odds_high??'—')+'倍'));
       if(e.settled){

@@ -68,28 +68,33 @@ def parse_boat1_odds(text):
 WIN_EXCLUDED_STADIUMS = (1, 2, 4)
 
 
-def classify(odds, stadium_no):
-    """条件の重なり方で分類し、買い目を決める。
+def classify(odds, stadium_no, rank_number=None):
+    """条件の重なり方と級別で分類し、買い目を決める。
 
     2026年54,543レースの検証:
+    - 特選（本命×A級）: 複勝170.6% / 単勝178.1%
     - 複勝のみ該当: 複勝156.0%
     - 単勝のみ該当: 単勝133.7%
+    - 準本命（複勝上限2.2〜2.5倍）: 複勝113.5%
     - 両方該当: 複勝111.9% / 単勝96.7%（単勝は買わない）
     """
     place_hit = odds['place_high'] is not None and odds['place_high'] >= PLACE_THRESHOLD
     win_hit = odds['win'] is not None and odds['win'] >= WIN_THRESHOLD
-    if not place_hit and not win_hit:
-        return None, []
     place_bet = {'type': '複勝', 'boat': 1, 'odds_low': odds['place_low'],
                  'odds_high': odds['place_high']}
     win_bet = {'type': '単勝', 'boat': 1, 'odds': odds['win']}
+    a_class = rank_number is not None and rank_number <= 2
     if place_hit and win_hit:
         return 'both', [place_bet]
     if place_hit:
-        return 'place_only', [place_bet]
-    if stadium_no in WIN_EXCLUDED_STADIUMS:
-        return None, []
-    return 'win_only', [win_bet]
+        return ('tokusen_place' if a_class else 'place_only'), [place_bet]
+    if win_hit:
+        if stadium_no in WIN_EXCLUDED_STADIUMS:
+            return None, []
+        return ('tokusen_win' if a_class else 'win_only'), [win_bet]
+    if odds['place_high'] is not None and odds['place_high'] >= 2.2:
+        return 'jun_place', [place_bet]
+    return None, []
 
 
 def boatcast_odds_url(day, stadium, race):
@@ -191,7 +196,7 @@ def update_record(picks, now):
         }
     for entry_id in new_ids:
         e = entries[entry_id]
-        cat = {'place_only': '本命・複勝のみ', 'win_only': '本命・単勝のみ', 'both': '控えめ・両方該当'}.get(e['category'], '')
+        cat = {'tokusen_place': '特選・複勝', 'tokusen_win': '特選・単勝', 'place_only': '本命・複勝のみ', 'win_only': '本命・単勝のみ', 'jun_place': '準本命・複勝', 'both': '控えめ・両方該当'}.get(e['category'], '')
         bets = '／'.join(b['type'] + '1号艇' for b in e['bets'])
         notify(f"指定レース {STADIUMS.get(e['stadium_number'], '')} {e['race_number']}R",
                f"{cat} 買い目: {bets} 締切 {e['close_at'][11:16]}")
@@ -264,10 +269,10 @@ def collect(now=None):
             if not odds:
                 continue
             checked += 1
-            category, bets = classify(odds, stadium_no)
+            racer = (race.get('racers') or {}).get('1') or {}
+            category, bets = classify(odds, stadium_no, racer.get('rank_number'))
             if not bets:
                 continue
-            racer = (race.get('racers') or {}).get('1') or {}
             picks.append({
                 'day': race['date'],
                 'stadium_number': stadium_no,
@@ -287,7 +292,7 @@ def collect(now=None):
                 ),
             })
     # 本命（複勝のみ・単勝のみ）を先に、両方該当は後に表示する
-    rank = {'place_only': 0, 'win_only': 0, 'both': 1}
+    rank = {'tokusen_place': 0, 'tokusen_win': 0, 'place_only': 1, 'win_only': 1, 'jun_place': 2, 'both': 3}
     picks.sort(key=lambda p: (rank.get(p['category'], 2), p['close_at']))
     return {
         'updated': now.isoformat(),
