@@ -36,6 +36,16 @@ nav{position:fixed;bottom:0;left:0;right:0;background:rgba(7,19,31,.92);backdrop
 nav button{flex:1;max-width:220px;padding:15px 12px;font-size:17px;font-weight:800;border-radius:14px;background:transparent;border-color:transparent;color:var(--muted)}
 nav button[aria-selected=true]{background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#04202e;box-shadow:0 8px 22px rgba(34,211,238,.35)}
 section[hidden]{display:none}
+.buy{font-size:21px;font-weight:900;color:var(--green);margin:10px 0 2px}
+.tier{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:900;margin:8px 0 2px}
+.tier-tokusen{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#3a2400}
+.tier-honmei{background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#04202e}
+.tier-jun{background:#334155;color:#cbd5e1}
+.tier-both{background:#3f3f46;color:#d4d4d8}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.summary .card{margin:0;padding:12px 8px;text-align:center}
+.summary .num{font-size:24px;font-weight:900}
+.summary small{display:block}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 th{color:var(--muted);font-size:12px}
@@ -78,6 +88,7 @@ th:first-child,td:first-child{text-align:left}
     </label>
     <p class="muted">1号艇が2着のとき複勝の払戻で予算分を取り戻せるよう分配します（外れたときのマイナスを減らす分配）。複勝は売上が小さく自分の購入でオッズが下がるため500円までです。</p>
   </div>
+  <div id="picksSummary"></div>
   <div id="picksList"></div>
   <div class="card">
     <strong>通知を受け取る</strong>
@@ -180,6 +191,19 @@ async function loadPicks(){
     $('picksStamp').textContent='オッズ取得 '+String(d.updated).replace('T',' ').slice(0,16)
       +'／確認したレース '+d.checked+'件／指定レース '+d.picks.length+'件';
     $('picksNote').textContent=d.note||'';
+    const counts={tokusen:0,honmei:0,jun:0,both:0};
+    for(const p of d.picks){
+      if(p.category.startsWith('tokusen'))counts.tokusen++;
+      else if(p.category==='jun_place')counts.jun++;
+      else if(p.category==='both')counts.both++;
+      else counts.honmei++;
+    }
+    const sum=$('picksSummary');
+    sum.replaceChildren();
+    const sg=el('div',null,'summary');
+    [['★特選',counts.tokusen],['本命',counts.honmei],['準本命',counts.jun],['控えめ',counts.both]]
+      .forEach(([k,v])=>{const c=el('div',null,'card');c.append(el('div',String(v),'num'),el('small',k));sg.append(c)});
+    sum.append(sg);
     const root=$('picksList');
     root.replaceChildren();
     if(!d.picks.length){
@@ -198,7 +222,12 @@ async function loadPicks(){
         win_only:'本命：単勝のみ該当（過去134%）',
         jun_place:'準本命：複勝2.2〜2.5倍（過去114%）',
         both:'控えめ：両方該当（複勝のみ・過去112%）'}[p.category];
-      if(catLabel)c.append(el('div',catLabel,(p.category==='both'||p.category==='jun_place')?'warn':'hit'));
+      if(catLabel){
+        const tierCls=p.category.startsWith('tokusen')?'tier tier-tokusen'
+          :p.category==='jun_place'?'tier tier-jun'
+          :p.category==='both'?'tier tier-both':'tier tier-honmei';
+        c.append(el('span',catLabel,tierCls));
+      }
       if(p.title)c.append(el('small',p.title+(p.subtitle?'／'+p.subtitle:'')));
       const b=el('div',null,'boats');
       const x=el('span','1','boat');
@@ -223,7 +252,8 @@ async function loadPicks(){
           ? '複勝オッズ '+bet.odds_low+'〜'+bet.odds_high+'倍'
           : '単勝オッズ '+bet.odds+'倍';
         const stake=bet.type==='複勝'?placeStake:winStake;
-        c.append(el('div','買い目：'+bet.type+' 1号艇 '+yen(stake)+'（'+odds+'）','hit'));
+        c.append(el('div','買う：'+bet.type+' 1号艇 '+yen(stake),'buy'));
+        c.append(el('small',odds));
       }
       const spentTotal=placeStake+winStake;
       const alloc=[];
