@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07131f">
+<title>BOAT ONE AI｜人気薄1号艇ロジック</title>
+<meta name="description" content="1号艇が人気薄のレースだけを狙うボートレース買い目アプリ。指定レース・買い目・オススメ分配を自動表示し、実績を公開しています。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#07131f;--panel:#0e2233;--panel2:#12304a;--line:#1e425f;--text:#eaf4fb;--muted:#93b4c9;--accent:#22d3ee;--gold:#fbbf24;--green:#34d399}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#164e7a 0%,var(--bg) 55%);background-attachment:fixed;color:var(--text);font:16px/1.7 -apple-system,system-ui,"Hiragino Sans",sans-serif}
+main{max-width:720px;margin:auto;padding:28px 18px 70px}
+.logo{width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,#0ea5e9,#22d3ee 55%,#34d399);display:grid;place-items:center;font-size:30px;font-weight:900;color:#04202e;box-shadow:0 10px 30px rgba(34,211,238,.35)}
+h1{font-size:34px;line-height:1.3;margin:18px 0 8px}
+h1 .accent{color:var(--accent)}
+.lead{color:var(--muted);font-size:17px}
+.cta{display:block;text-align:center;background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#04202e;font-weight:900;font-size:18px;padding:17px;border-radius:16px;text-decoration:none;margin:26px 0 8px;box-shadow:0 12px 30px rgba(34,211,238,.35)}
+.cta-sub{text-align:center;color:var(--muted);font-size:13px}
+h2{font-size:23px;margin:44px 0 10px}
+.card{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .card{margin:0}
+.big{font-size:32px;font-weight:900;color:var(--accent)}
+.big.green{color:var(--green)}
+small,.muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+ul{padding-left:1.2em}li{margin:6px 0}
+.price{font-size:30px;font-weight:900}
+details{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;background:var(--panel)}
+summary{font-weight:800;cursor:pointer}
+footer{margin-top:50px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">1</div>
+  <h1>人気薄の1号艇だけを狙う。<br><span class="accent">BOAT ONE AI</span></h1>
+  <p class="lead">ボートレースで最も強い枠は1号艇。それでも選手が弱いと、市場はオッズを付けすぎます。BOAT ONE AIは、その歪みがあるレースだけを自動で見つけて、買い目とオススメ分配まで出します。</p>
+  <a class="cta" href="./">アプリを開く</a>
+  <p class="cta-sub">スマホのホーム画面に追加して使えます</p>
+
+  <h2>過去検証の結果</h2>
+  <p class="muted">2026年・全54,543レース、100円均等、最終オッズで判定</p>
+  <div class="grid">
+    <div class="card"><small>複勝のみ該当レース</small><div class="big green">156.0%</div><small>3,357件・月別140〜210%</small></div>
+    <div class="card"><small>単勝のみ該当レース</small><div class="big green">133.7%</div><small>4,177件・月別113〜156%</small></div>
+  </div>
+  <div class="card">
+    <table>
+      <tr><th>分類</th><th>件数</th><th>回収率</th></tr>
+      <tr><td>複勝のみ該当 → 複勝</td><td>3,357</td><td>156.0%</td></tr>
+      <tr><td>単勝のみ該当 → 単勝</td><td>4,177</td><td>133.7%</td></tr>
+      <tr><td>両方該当 → 複勝のみ</td><td>3,323</td><td>111.9%</td></tr>
+      <tr><td>両方該当 → 単勝（買わない）</td><td>3,323</td><td>96.7%</td></tr>
+    </table>
+    <p class="muted">両方当たるレースは1号艇が本当に弱いレース。単勝は買わず、複勝のみ控えめにします。条件の重なり方まで見分けるのがBOAT ONE AIのロジックです。</p>
+  </div>
+
+  <h2>できること</h2>
+  <div class="card">
+    <ul>
+      <li><strong>指定レースと買い目を自動表示</strong>：締切3時間以内のレースから条件を満たすものだけを抽出、約10分ごとに更新</li>
+      <li><strong>オススメ分配</strong>：予算を選ぶと複勝・単勝・見送りの金額まで提示。2着でもマイナスが小さくなる分配です</li>
+      <li><strong>通知</strong>：指定レースが出たときと締切30分前にお知らせ</li>
+      <li><strong>実績を公開</strong>：アプリが出した買い目を記録し、結果で精算。実績回収率をいつでも確認できます</li>
+      <li><strong>検証データ</strong>：過去365日の月別・閾値別検証をアプリ内で公開</li>
+    </ul>
+  </div>
+
+  <h2>料金</h2>
+  <div class="card">
+    <div class="price">近日公開</div>
+    <p class="muted">現在は無料で公開中です。有料プランの内容と価格は、実績データが揃い次第お知らせします。</p>
+  </div>
+
+  <h2>よくある質問</h2>
+  <details><summary>必ず勝てますか？</summary><p class="muted">いいえ。過去検証と実績は将来の結果を保証しません。オッズは締切まで変動し、条件を満たしても外れるレースはあります。余裕資金の範囲でご利用ください。</p></details>
+  <details><summary>いくらから買えばいいですか？</summary><p class="muted">複勝は売上が小さく、大きな金額では自分の購入でオッズが下がります。まずは100円〜500円から始めることをおすすめします。アプリのオススメ分配も複勝500円までを目安にしています。</p></details>
+  <details><summary>購入も自動でできますか？</summary><p class="muted">できません。買い目と分配の提示までで、購入は公式サイト（テレボート等）でご自身で行ってください。購入前に公式オッズで条件を満たしているか確認してください。</p></details>
+  <details><summary>実績はどこで見られますか？</summary><p class="muted">アプリの「実績」タブで、指定レースの記録と精算結果、実績回収率を公開しています。</p></details>
+
+  <a class="cta" href="./">アプリを開く</a>
+
+  <footer>
+    <p>BOAT ONE AIは情報提供を目的としたツールです。舟券の購入は自己責任でお願いします。過去の検証結果・実績は将来の収益を保証するものではありません。20歳未満の方は舟券を購入できません。</p>
+    <p>© BOAT ONE AI</p>
+  </footer>
+</main>
+</body>
+</html>
