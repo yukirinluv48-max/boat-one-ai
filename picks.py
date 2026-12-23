@@ -63,6 +63,34 @@ def parse_boat1_odds(text):
     }
 
 
+# 単勝が効かない場（桐生・戸田・平和島）。2026年検証で単勝回収率が100%未満。
+WIN_EXCLUDED_STADIUMS = (1, 2, 4)
+
+
+def classify(odds, stadium_no):
+    """条件の重なり方で分類し、買い目を決める。
+
+    2026年54,543レースの検証:
+    - 複勝のみ該当: 複勝156.0%
+    - 単勝のみ該当: 単勝133.7%
+    - 両方該当: 複勝111.9% / 単勝96.7%（単勝は買わない）
+    """
+    place_hit = odds['place_high'] is not None and odds['place_high'] >= PLACE_THRESHOLD
+    win_hit = odds['win'] is not None and odds['win'] >= WIN_THRESHOLD
+    if not place_hit and not win_hit:
+        return None, []
+    place_bet = {'type': '複勝', 'boat': 1, 'odds_low': odds['place_low'],
+                 'odds_high': odds['place_high']}
+    win_bet = {'type': '単勝', 'boat': 1, 'odds': odds['win']}
+    if place_hit and win_hit:
+        return 'both', [place_bet]
+    if place_hit:
+        return 'place_only', [place_bet]
+    if stadium_no in WIN_EXCLUDED_STADIUMS:
+        return None, []
+    return 'win_only', [win_bet]
+
+
 def boatcast_odds_url(day, stadium, race):
     return (
         f'https://race.boatcast.jp/txt/{stadium:02d}/'
@@ -89,12 +117,7 @@ def collect(now=None):
             if not odds:
                 continue
             checked += 1
-            bets = []
-            if odds['place_high'] is not None and odds['place_high'] >= PLACE_THRESHOLD:
-                bets.append({'type': '複勝', 'boat': 1, 'odds_low': odds['place_low'],
-                             'odds_high': odds['place_high']})
-            if odds['win'] is not None and odds['win'] >= WIN_THRESHOLD:
-                bets.append({'type': '単勝', 'boat': 1, 'odds': odds['win']})
+            category, bets = classify(odds, stadium_no)
             if not bets:
                 continue
             racer = (race.get('racers') or {}).get('1') or {}
@@ -109,13 +132,16 @@ def collect(now=None):
                 'boat1_win_odds': odds['win'],
                 'boat1_place_odds_low': odds['place_low'],
                 'boat1_place_odds_high': odds['place_high'],
+                'category': category,
                 'bets': bets,
                 'official_odds_url': (
                     'https://www.boatrace.jp/owpc/pc/race/oddstf'
                     f"?hd={close:%Y%m%d}&jcd={stadium_no:02d}&rno={race_no}"
                 ),
             })
-    picks.sort(key=lambda p: p['close_at'])
+    # 本命（複勝のみ・単勝のみ）を先に、両方該当は後に表示する
+    rank = {'place_only': 0, 'win_only': 0, 'both': 1}
+    picks.sort(key=lambda p: (rank.get(p['category'], 2), p['close_at']))
     return {
         'updated': now.isoformat(),
         'checked': checked,

@@ -161,6 +161,13 @@ function renderLogic(){
   $('logicPeriod').textContent='検証期間 '+(logic.period?logic.period.from+'〜'+logic.period.to:'—')
     +'／'+nf.format(logic.races)+'レース／100円均等';
   $('logicNote').textContent=logic.note||'';
+  if(logic.categories){
+    root.append(el('h3','条件の重なり方による分類'));
+    const cc=el('div',null,'card');
+    cc.append(table(['分類','件数','的中率','回収率'],
+      logic.categories.map(c=>[c.name,nf.format(c.bets),pct(c.hit_rate),pct(c.roi)])));
+    root.append(cc);
+  }
   for(const rule of logic.rules){
     root.append(el('h3',rule.name));
     const grid=el('div',null,'grid');
@@ -212,6 +219,10 @@ async function loadPicks(){
       line.append(el('strong',venue+' '+p.race_number+'R'),
         el('small','締切 '+p.close_at.slice(11,16)+'（あと'+mins+'分）'));
       c.append(line);
+      const catLabel={place_only:'本命：複勝のみ該当（過去156%）',
+        win_only:'本命：単勝のみ該当（過去134%）',
+        both:'控えめ：両方該当（複勝のみ・過去112%）'}[p.category];
+      if(catLabel)c.append(el('div',catLabel,p.category==='both'?'warn':'hit'));
       if(p.title)c.append(el('small',p.title+(p.subtitle?'／'+p.subtitle:'')));
       const b=el('div',null,'boats');
       const x=el('span','1','boat');

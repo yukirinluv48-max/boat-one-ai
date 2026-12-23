@@ -86,6 +86,24 @@ def evaluate(rows, unit=100):
         'rules': [],
         'note': '判定オッズは記録された最終オッズ。実際に買う場合は締切直前オッズで判定するため対象は多少変わります。複勝は売上が小さく、大きな金額では自分の購入でオッズが下がります。利益保証はありません。',
     }
+    # 条件の重なり方による分類（両方該当は単勝が96.7%で買わない）
+    def hit(r, key, th):
+        v = r.get(key)
+        return v is not None and v >= th
+    categories = []
+    for cat_id, name, cond, rule in (
+        ('place_only', '複勝のみ該当 → 複勝',
+         lambda r: hit(r, 'boat1_place_odds_high', 2.5) and not hit(r, 'boat1_win_odds', 3.0), RULES[0]),
+        ('win_only', '単勝のみ該当 → 単勝',
+         lambda r: hit(r, 'boat1_win_odds', 3.0) and not hit(r, 'boat1_place_odds_high', 2.5), RULES[1]),
+        ('both_place', '両方該当 → 複勝のみ',
+         lambda r: hit(r, 'boat1_place_odds_high', 2.5) and hit(r, 'boat1_win_odds', 3.0), RULES[0]),
+        ('both_win', '両方該当 → 単勝（買わない）',
+         lambda r: hit(r, 'boat1_place_odds_high', 2.5) and hit(r, 'boat1_win_odds', 3.0), RULES[1]),
+    ):
+        bets = _qualifying([r for r in rows if cond(r)], rule, 0, unit)
+        categories.append({'id': cat_id, 'name': name, **_stats(bets, unit)})
+    result['categories'] = categories
     for rule in RULES:
         bets = _qualifying(rows, rule, rule['threshold'], unit)
         monthly = []
