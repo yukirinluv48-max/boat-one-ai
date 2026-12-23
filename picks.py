@@ -98,6 +98,110 @@ def boatcast_odds_url(day, stadium, race):
     )
 
 
+RECORD_PATH = ROOT / 'docs' / 'record.json'
+
+
+def load_record():
+    try:
+        return json.loads(RECORD_PATH.read_text(encoding='utf-8'))
+    except Exception:
+        return {'entries': []}
+
+
+def settle(entry, doc):
+    """結果データから1号艇の着順と払戻を入れる。確定していなければFalse。"""
+    try:
+        race = doc['programs']['stadiums'][str(entry['stadium_number'])]['races'][str(entry['race_number'])]
+        result = race['result']
+        place = int(result['racers']['1']['place_number'])
+    except Exception:
+        return False
+    refunds = set(int(i) for i in (result.get('refunds') or []))
+
+    def payout(kind):
+        if 1 in refunds:
+            return 100
+        for e in result['payouts'].get(kind) or []:
+            if e.get('combination') == '1' and isinstance(e.get('amount'), int):
+                return e['amount']
+        return 0
+
+    entry['result_place'] = place
+    for bet in entry['bets']:
+        bet['payout'] = payout('place' if bet['type'] == '複勝' else 'win')
+    entry['settled'] = True
+    return True
+
+
+def update_record(picks, now):
+    """指定レースを実績記録に残し、締切を過ぎたものを精算する。
+
+    締切前の間はオッズと分類を最新に更新するので、記録に残るのは
+    締切に最も近い時点の判定になる。金額は100円均等で計算する。
+    """
+    record = load_record()
+    entries = {e['id']: e for e in record['entries']}
+    for p in picks:
+        entry_id = f"{p['day']}-{p['stadium_number']}-{p['race_number']}"
+        entries[entry_id] = {
+            'id': entry_id,
+            'day': p['day'],
+            'stadium_number': p['stadium_number'],
+            'race_number': p['race_number'],
+            'title': p['title'],
+            'close_at': p['close_at'],
+            'boat1_name': p['boat1_name'],
+            'boat1_win_odds': p['boat1_win_odds'],
+            'boat1_place_odds_low': p['boat1_place_odds_low'],
+            'boat1_place_odds_high': p['boat1_place_odds_high'],
+            'category': p['category'],
+            'bets': [dict(b) for b in p['bets']],
+            'recorded_at': now.isoformat(),
+            'settled': False,
+        }
+    docs = {}
+    for entry in entries.values():
+        if entry.get('settled'):
+            continue
+        close = dt.datetime.fromisoformat(entry['close_at'])
+        if close > now:
+            continue
+        day = entry['day']
+        if day not in docs:
+            try:
+                if day == str(now.date()):
+                    docs[day] = fetch_json('https://boatraceopenapi.github.io/api/v1/today.json')
+                else:
+                    d = dt.date.fromisoformat(day)
+                    docs[day] = fetch_json(
+                        f'https://boatraceopenapi.github.io/api/v1/{d.year}/{d:%Y%m%d}.json')
+            except Exception:
+                docs[day] = None
+        if docs[day]:
+            settle(entry, docs[day])
+    record['entries'] = sorted(entries.values(), key=lambda e: e['close_at'], reverse=True)[:500]
+    record['updated'] = now.isoformat()
+    # 集計（100円均等・精算済みのみ）
+    summary = {}
+    for entry in record['entries']:
+        if not entry.get('settled'):
+            continue
+        for key in ('total', entry['category']):
+            s = summary.setdefault(key, {'bets': 0, 'hits': 0, 'spent': 0, 'paid': 0})
+            for bet in entry['bets']:
+                s['bets'] += 1
+                s['hits'] += int(bet.get('payout', 0) > 0)
+                s['spent'] += 100
+                s['paid'] += bet.get('payout', 0)
+    for s in summary.values():
+        s['profit'] = s['paid'] - s['spent']
+        s['roi'] = round(s['paid'] / s['spent'] * 100, 1) if s['spent'] else None
+        s['hit_rate'] = round(s['hits'] / s['bets'] * 100, 1) if s['bets'] else None
+    record['summary'] = summary
+    RECORD_PATH.write_text(json.dumps(record, ensure_ascii=False, allow_nan=False), encoding='utf-8')
+    return record
+
+
 def collect(now=None):
     now = now or dt.datetime.now(JST)
     doc = fetch_json('https://boatraceopenapi.github.io/api/v1/today.json')
@@ -157,6 +261,7 @@ def collect(now=None):
 
 def main():
     data = collect()
+    update_record(data['picks'], dt.datetime.fromisoformat(data['updated']))
     target = ROOT / 'docs' / 'picks.json'
     target.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False), encoding='utf-8')
     print(f"checked={data['checked']} picks={len(data['picks'])}")

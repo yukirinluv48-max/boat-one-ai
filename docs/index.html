@@ -62,6 +62,15 @@ th:first-child,td:first-child{text-align:left}
   <div class="card warn" id="picksNote"></div>
 </section>
 
+<section id="record" hidden>
+  <h2>実績記録</h2>
+  <p class="muted">アプリが出した指定レースを締切に最も近い判定で記録し、結果で精算します。金額は100円均等で計算します。</p>
+  <p class="muted" id="recordStamp">読み込み中</p>
+  <div id="recordSummary"></div>
+  <h3>記録一覧</h3>
+  <div id="recordList"></div>
+</section>
+
 <section id="logic" hidden>
   <h2>人気薄1号艇ロジック</h2>
   <p class="muted">1号艇が人気薄のレースでは、市場が1コースの優位を過小評価しています。条件を満たすレースで1号艇の単勝・複勝を100円ずつ買った場合の過去検証です。</p>
@@ -104,6 +113,7 @@ th:first-child,td:first-child{text-align:left}
 
 <nav>
   <button data-tab="picks" aria-selected="true">買い目</button>
+  <button data-tab="record" aria-selected="false">実績</button>
   <button data-tab="logic" aria-selected="false">ロジック</button>
   <button data-tab="races" aria-selected="false">レース</button>
   <button data-tab="finance" aria-selected="false">収支</button>
@@ -274,6 +284,50 @@ async function loadPicks(){
     $('picksStamp').textContent='買い目データを読み込めません。';
   }
 }
+async function loadRecord(){
+  try{
+    const res=await fetch('record.json',{cache:'no-store'});
+    if(!res.ok)throw new Error(res.status);
+    const d=await res.json();
+    $('recordStamp').textContent='更新 '+String(d.updated||'').replace('T',' ').slice(0,16)
+      +'／記録 '+d.entries.length+'件';
+    const sum=$('recordSummary');
+    sum.replaceChildren();
+    const labels={total:'全体',place_only:'複勝のみ該当',win_only:'単勝のみ該当',both:'両方該当'};
+    const grid=el('div',null,'grid');
+    for(const key of ['total','place_only','win_only','both']){
+      const s=(d.summary||{})[key];
+      if(!s)continue;
+      tile(grid,labels[key]+' 回収率（'+s.bets+'件）',pct(s.roi));
+      tile(grid,labels[key]+' 収支',yen(s.profit));
+    }
+    if(grid.children.length)sum.append(grid);
+    else sum.append(el('div','まだ精算済みの記録がありません。指定レースが出て結果が確定すると、ここに実績が貯まります。','card'));
+    const root=$('recordList');
+    root.replaceChildren();
+    for(const e of d.entries.slice(0,50)){
+      const c=el('article',null,'card'),line=el('div',null,'line');
+      const venue=STADIUMS[e.stadium_number]||('場'+e.stadium_number);
+      line.append(el('strong',venue+' '+e.race_number+'R'),
+        el('small',e.day+' 締切 '+e.close_at.slice(11,16)));
+      c.append(line);
+      const catLabel={place_only:'複勝のみ該当',win_only:'単勝のみ該当',both:'両方該当'}[e.category]||'';
+      c.append(el('small',catLabel+'／1号艇 '+(e.boat1_name||'')
+        +'／単勝'+(e.boat1_win_odds??'—')+'倍・複勝'+(e.boat1_place_odds_low??'—')+'〜'+(e.boat1_place_odds_high??'—')+'倍'));
+      if(e.settled){
+        const paid=e.bets.reduce((a,b)=>a+(b.payout||0),0);
+        const spent=100*e.bets.length;
+        c.append(el('div','結果：1号艇 '+e.result_place+'着／払戻 '+yen(paid)+'（収支 '+(paid-spent>=0?'+':'')+yen(paid-spent)+'）',
+          paid>spent?'hit':''));
+      }else{
+        c.append(el('div','結果待ち'));
+      }
+      root.append(c);
+    }
+  }catch(e){
+    $('recordStamp').textContent='実績データを読み込めません。';
+  }
+}
 async function load(){
   try{
     const res=await fetch('data.json',{cache:'no-store'});
@@ -314,7 +368,7 @@ async function load(){
     $('notice').textContent='データを読み込めません。公開設定または通信を確認してください。';
   }
 }
-$('refresh').onclick=()=>{load();loadPicks()};
+$('refresh').onclick=()=>{load();loadPicks();loadRecord()};
 $('day').onchange=()=>data&&render();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.tab);
@@ -331,6 +385,7 @@ $('budget').onchange=()=>{
 };
 load();
 loadPicks();
+loadRecord();
 setInterval(loadPicks,60000);
 </script>
 </body>
