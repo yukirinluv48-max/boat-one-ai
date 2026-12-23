@@ -13,6 +13,7 @@ docs/picks.json に書き出す。GitHub Actions で定期実行する想定。
 """
 import datetime as dt
 import json
+import os
 import pathlib
 import urllib.request
 
@@ -98,6 +99,30 @@ def boatcast_odds_url(day, stadium, race):
     )
 
 
+STADIUMS = {1:'桐生',2:'戸田',3:'江戸川',4:'平和島',5:'多摩川',6:'浜名湖',7:'蒲郡',8:'常滑',9:'津',10:'三国',11:'びわこ',12:'住之江',13:'尼崎',14:'鳴門',15:'丸亀',16:'児島',17:'宮島',18:'徳山',19:'下関',20:'若松',21:'芦屋',22:'福岡',23:'唐津',24:'大村'}
+
+
+def notify(title, body):
+    """ntfy.sh 経由でスマホへ通知する（NTFY_TOPIC 未設定なら何もしない）。"""
+    topic = os.environ.get('NTFY_TOPIC')
+    if not topic:
+        return
+    try:
+        req = urllib.request.Request(
+            f'https://ntfy.sh/{topic}',
+            data=body.encode('utf-8'),
+            headers={'Title': title.encode('utf-8').decode('latin-1', errors='ignore') if False else title,
+                     'Priority': 'high', 'Tags': 'boat'},
+            method='POST',
+        )
+        # Title ヘッダは ASCII のみのため、本文に件名を含める
+        req.headers['Title'] = 'BOAT ONE AI'
+        req.data = f'{title}\n{body}'.encode('utf-8')
+        urllib.request.urlopen(req, timeout=10).read()
+    except Exception:
+        pass
+
+
 RECORD_PATH = ROOT / 'docs' / 'record.json'
 
 
@@ -141,6 +166,8 @@ def update_record(picks, now):
     """
     record = load_record()
     entries = {e['id']: e for e in record['entries']}
+    new_ids = [f"{p['day']}-{p['stadium_number']}-{p['race_number']}" for p in picks
+               if f"{p['day']}-{p['stadium_number']}-{p['race_number']}" not in entries]
     for p in picks:
         entry_id = f"{p['day']}-{p['stadium_number']}-{p['race_number']}"
         entries[entry_id] = {
@@ -159,6 +186,19 @@ def update_record(picks, now):
             'recorded_at': now.isoformat(),
             'settled': False,
         }
+    for entry_id in new_ids:
+        e = entries[entry_id]
+        cat = {'place_only': '本命・複勝のみ', 'win_only': '本命・単勝のみ', 'both': '控えめ・両方該当'}.get(e['category'], '')
+        bets = '／'.join(b['type'] + '1号艇' for b in e['bets'])
+        notify(f"指定レース {STADIUMS.get(e['stadium_number'], '')} {e['race_number']}R",
+               f"{cat} 買い目: {bets} 締切 {e['close_at'][11:16]}")
+    for entry in entries.values():
+        close = dt.datetime.fromisoformat(entry['close_at'])
+        if not entry.get('settled') and not entry.get('notified_close') and now < close <= now + dt.timedelta(minutes=30):
+            entry['notified_close'] = True
+            bets = '／'.join(b['type'] + '1号艇' for b in entry['bets'])
+            notify(f"締切30分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
+                   f"買い目: {bets} 締切 {entry['close_at'][11:16]} オッズ確認を忘れずに")
     docs = {}
     for entry in entries.values():
         if entry.get('settled'):

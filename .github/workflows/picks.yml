@@ -28,6 +28,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python picks.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
       - name: Commit refreshed picks
         run: |
           git config user.name 'github-actions[bot]'
