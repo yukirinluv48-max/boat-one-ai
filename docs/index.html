@@ -280,7 +280,10 @@ async function loadPicks(){
         +'／3着以下は'+yen(-spent)+' ※下限オッズでの見込み'));
       const a=el('a','公式オッズで確認');
       a.href=p.official_odds_url;a.target='_blank';a.rel='noopener';
-      c.append(a);
+      const buy=el('a','テレボートで購入');
+      buy.href='https://www.teleboat.jp/';buy.target='_blank';buy.rel='noopener';
+      buy.style.marginLeft='14px';buy.style.fontWeight='900';
+      c.append(a,buy);
       root.append(c);
     }
     if(d.picks.length)root.prepend(el('div','表示中の買い目を全部買うと合計 '+yen(dayTotal)+'（1レース予算 '+yen(Number($('budget').value)||1000)+'）','card'));
