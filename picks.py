@@ -104,9 +104,12 @@ STADIUMS = {1:'桐生',2:'戸田',3:'江戸川',4:'平和島',5:'多摩川',6:'�
 
 def notify(title, body):
     """ntfy.sh 経由でスマホへ通知する（NTFY_TOPIC 未設定なら何もしない）。"""
-    topic = os.environ.get('NTFY_TOPIC')
-    if not topic:
-        return
+    topics = [t.strip() for t in os.environ.get('NTFY_TOPIC', '').split(',') if t.strip()]
+    for topic in topics:
+        _notify_one(topic, title, body)
+
+
+def _notify_one(topic, title, body):
     try:
         req = urllib.request.Request(
             f'https://ntfy.sh/{topic}',
