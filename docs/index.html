@@ -24,7 +24,7 @@ small,.muted{color:#a3bbaa}
 .warn{color:#f1c982}.hit{color:#61e7a6;font-weight:700}
 button,input,select{font:inherit;background:#203d2e;border:1px solid #426c51;color:#e7f7ed;padding:12px;border-radius:10px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#0e2016;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px}
-nav button{flex:1;max-width:190px}button[aria-selected=true]{background:#32664b}
+nav button{flex:1;max-width:220px;padding:16px 12px;font-size:17px;font-weight:700}button[aria-selected=true]{background:#32664b}
 section[hidden]{display:none}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 6px;border-bottom:1px solid #294b39;text-align:right}
@@ -79,50 +79,16 @@ th:first-child,td:first-child{text-align:left}
   <div class="card warn" id="logicNote"></div>
 </section>
 
-<section id="races" hidden>
-  <div class="grid">
-    <div class="card"><small>検証レース</small><div class="big" id="count">—</div></div>
-    <div class="card"><small>全レース均等100円の回収率</small><div class="big" id="flatRoi">—</div></div>
-  </div>
-  <h2>過去レースの検証一覧</h2>
-  <label>日付 <input type="date" id="day"></label>
-  <div id="list"></div>
-</section>
-
-<section id="finance" hidden>
-  <h2>仮想収支</h2>
-  <h3>全レースに均等100円</h3>
-  <p class="muted">検証期間の全レースに100円ずつ投票したと仮定した数字です。資金や日次上限で途中で止まらないため、モデル自体の回収率としてこちらを見てください。</p>
-  <div class="grid" id="flatMoney"></div>
-  <h3>資金シミュレーション</h3>
-  <p class="muted" id="bankNote">初期仮想資金10,000円／1日上限3,000円／締切順に投票。実際の投票は行いません。</p>
-  <div class="grid" id="money"></div>
-</section>
-
-<section id="accuracy" hidden>
-  <h2>予測精度</h2>
-  <p class="muted">対数損失は小さいほど良い指標です。「市場」は記録オッズから逆算した確率で、オッズ取得時刻が不明なため参考比較です。</p>
-  <div class="grid" id="metrics"></div>
-  <h3>モデル比較（同じ検証期間）</h3>
-  <div class="card" id="comparison"></div>
-  <h3>確率の較正</h3>
-  <p class="muted">予測確率と実際の的中率がどれだけ合っているかです。</p>
-  <div class="card" id="calibration"></div>
-</section>
 </main>
 
 <nav>
   <button data-tab="picks" aria-selected="true">買い目</button>
   <button data-tab="record" aria-selected="false">実績</button>
   <button data-tab="logic" aria-selected="false">ロジック</button>
-  <button data-tab="races" aria-selected="false">レース</button>
-  <button data-tab="finance" aria-selected="false">収支</button>
-  <button data-tab="accuracy" aria-selected="false">精度</button>
 </nav>
 
 <script>
 const STADIUMS={1:'桐生',2:'戸田',3:'江戸川',4:'平和島',5:'多摩川',6:'浜名湖',7:'蒲郡',8:'常滑',9:'津',10:'三国',11:'びわこ',12:'住之江',13:'尼崎',14:'鳴門',15:'丸亀',16:'児島',17:'宮島',18:'徳山',19:'下関',20:'若松',21:'芦屋',22:'福岡',23:'唐津',24:'大村'};
-const REASONS={placed:'資金シミュレーションで投票',daily_limit:'日次上限のため投票なし',insufficient_balance:'資金不足のため投票なし'};
 let data;
 const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat('ja-JP');
@@ -135,33 +101,6 @@ function table(headers,rows){
   headers.forEach(h=>tr.append(el('th',h)));t.append(tr);
   rows.forEach(r=>{const row=el('tr');r.forEach(v=>row.append(el('td',String(v))));t.append(row)});
   return t;
-}
-function render(){
-  const rows=data.history.filter(r=>!$('day').value||r.close_at.slice(0,10)===$('day').value);
-  $('list').replaceChildren();
-  for(const r of rows.slice().reverse()){
-    const c=el('article',null,'card'),line=el('div',null,'line');
-    const venue=STADIUMS[r.stadium_number]||('場'+(r.stadium_number??'—'));
-    line.append(el('strong',venue+' '+(r.race_number??'')+'R'),el('small','締切 '+r.close_at.slice(11,16)));
-    c.append(line);
-    if(r.title)c.append(el('small',r.title));
-    c.append(el('div','過去モデルの予測（3連単）'));
-    const b=el('div',null,'boats');
-    for(const n of r.pick.split('-')){
-      const x=el('span',n,'boat');
-      x.style.background=['#fff','#222','#c84949','#3869c6','#e2cd45','#288454'][+n-1];
-      x.style.color=[1,5].includes(+n)?'#111':'#fff';
-      b.append(x);
-    }
-    if(r.pick===r.result)b.append(el('span','的中','hit'));
-    c.append(b);
-    c.append(el('div','予測確率 '+pct(r.pick_probability==null?null:r.pick_probability*100)));
-    c.append(el('div','記録オッズ '+(r.pick_odds==null?'未取得':r.pick_odds+'倍')));
-    c.append(el('div','期待回収率（参考） '+pct(r.expected_return==null?null:r.expected_return*100)));
-    c.append(el('small','確定結果 '+r.result+'／均等100円の払戻 '+yen(r.flat_payback??r.payback)+'／'+(REASONS[r.bet_reason]||'')));
-    $('list').append(c);
-  }
-  if(!rows.length)$('list').append(el('p','該当データなし'));
 }
 function renderLogic(){
   const logic=data.logic;
@@ -333,43 +272,14 @@ async function load(){
     const res=await fetch('data.json',{cache:'no-store'});
     if(!res.ok)throw new Error(res.status);
     data=await res.json();
-    const r=data.report,flat=r.flat||{};
-    $('stamp').textContent='生成日時 '+String(data.updated).replace('T',' ').slice(0,16);
-    $('notice').textContent=(data.mode==='demo'?'架空データ・表示確認専用。':'実データの過去検証専用。')
-      +' ライブ予想・利益保証なし。取得失敗日 '+data.errors.length+'日'
-      +(data.errors.length?'（'+data.errors.map(e=>e[0]).join(', ')+'）':'');
-    $('count').textContent=r.test+'件';
-    $('flatRoi').textContent=pct(flat.roi);
-    const days=[...new Set(data.history.map(x=>x.close_at.slice(0,10)))].sort();
-    $('day').min=days[0]||'';$('day').max=days.at(-1)||'';
-    $('day').value=days.at(-1)||'';
-    render();
+    $('stamp').textContent='検証データ更新 '+String(data.updated).replace('T',' ').slice(0,16);
+    $('notice').textContent='人気薄1号艇ロジック。オッズは締切まで変動します。購入前に公式オッズで確認してください。利益保証はありません。';
     renderLogic();
-    $('flatMoney').replaceChildren();
-    [['回収率',pct(flat.roi)],['的中', (flat.hits??'—')+'／'+(flat.races??r.test)+'件'],
-     ['的中率',pct(flat.hit_rate)],['投票総額',yen(flat.spent)],['払戻総額',yen(flat.paid)],
-     ['収支',yen(flat.paid==null?null:flat.paid-flat.spent)]].forEach(([k,v])=>tile($('flatMoney'),k,v));
-    $('money').replaceChildren();
-    [['仮想残高',yen(r.balance)],['仮想収支',yen(r.profit)],['回収率（投票分のみ）',pct(r.roi)],
-     ['投票レース',(r.bets_placed??'—')+'／'+r.test+'件'],['最大連敗',r.max_losing_streak+'回'],
-     ['最大ドローダウン',yen(r.drawdown)]].forEach(([k,v])=>tile($('money'),k,v));
-    if(r.depleted_at)$('bankNote').textContent+=' 資金が尽き、'+r.depleted_at.slice(0,16)+' 以降は投票できていません。そのため資金シミュレーションの回収率は途中で止まった時点までの数字です。';
-    $('metrics').replaceChildren();
-    [['学習レース',r.train+'件'],['検証レース',r.test+'件'],['検証開始日',r.test_start],
-     ['モデル対数損失',r.logloss],['市場対数損失（参考）',r.market_logloss??'未算出'],
-     ['均等モデル',r.uniform_logloss],['オッズ取得',r.market_count+'件'],
-     ['較正誤差 ECE',r.quality?.ece==null?'未算出':Number(r.quality.ece).toFixed(4)]]
-     .forEach(([k,v])=>tile($('metrics'),k,String(v)));
-    $('comparison').replaceChildren(table(['モデル','対数損失','件数'],
-      (r.comparison||[]).map(m=>[m.name,Number(m.logloss).toFixed(4),m.count])));
-    $('calibration').replaceChildren(table(['予測確率','件数','予測平均','実際の的中率'],
-      (r.quality?.calibration||[]).map(b=>[b.range,b.count,pct(b.predicted*100),pct(b.observed*100)])));
   }catch(e){
     $('notice').textContent='データを読み込めません。公開設定または通信を確認してください。';
   }
 }
 $('refresh').onclick=()=>{load();loadPicks();loadRecord()};
-$('day').onchange=()=>data&&render();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.tab);
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
