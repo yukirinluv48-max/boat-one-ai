@@ -46,6 +46,8 @@ section[hidden]{display:none}
 .summary .card{margin:0;padding:12px 8px;text-align:center}
 .summary .num{font-size:24px;font-weight:900}
 .summary small{display:block}
+.urgent{color:#f87171!important;font-weight:900}
+.stale{color:#f87171!important;font-weight:900}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 th{color:var(--muted);font-size:12px}
@@ -188,8 +190,11 @@ async function loadPicks(){
     const res=await fetch('picks.json',{cache:'no-store'});
     if(!res.ok)throw new Error(res.status);
     const d=await res.json();
+    const ageMin=Math.max(0,Math.round((Date.now()-new Date(d.updated))/60000));
     $('picksStamp').textContent='オッズ取得 '+String(d.updated).replace('T',' ').slice(0,16)
-      +'／確認したレース '+d.checked+'件／指定レース '+d.picks.length+'件';
+      +'（'+ageMin+'分前）／確認したレース '+d.checked+'件／指定レース '+d.picks.length+'件'
+      +(ageMin>20?' ※更新が止まっている可能性があります':'');
+    $('picksStamp').className=ageMin>20?'stale':'muted';
     $('picksNote').textContent=d.note||'';
     const counts={tokusen:0,honmei:0,jun:0,both:0};
     for(const p of d.picks){
@@ -206,6 +211,7 @@ async function loadPicks(){
     sum.append(sg);
     const root=$('picksList');
     root.replaceChildren();
+    let dayTotal=0;
     if(!d.picks.length){
       root.append(el('div','現在、条件を満たす指定レースはありません。締切が近づくと自動で出ます。','card'));
     }
@@ -214,7 +220,7 @@ async function loadPicks(){
       const venue=STADIUMS[p.stadium_number]||('場'+p.stadium_number);
       const mins=Math.max(0,Math.round((new Date(p.close_at)-Date.now())/60000));
       line.append(el('strong',venue+' '+p.race_number+'R'),
-        el('small','締切 '+p.close_at.slice(11,16)+'（あと'+mins+'分）'));
+        el('small','締切 '+p.close_at.slice(11,16)+'（あと'+mins+'分）'+(mins<=10?' まもなく締切':''),mins<=10?'urgent':''));
       c.append(line);
       const catLabel={tokusen_place:'★特選：複勝のみ該当×A級（過去171%）',
         tokusen_win:'★特選：単勝のみ該当×A級（過去178%）',
@@ -256,6 +262,7 @@ async function loadPicks(){
         c.append(el('small',odds));
       }
       const spentTotal=placeStake+winStake;
+      dayTotal+=spentTotal;
       const alloc=[];
       if(placeStake)alloc.push('複勝 '+yen(placeStake)+'（'+Math.round(placeStake/spentTotal*100)+'%）');
       if(winStake)alloc.push('単勝 '+yen(winStake)+'（'+Math.round(winStake/spentTotal*100)+'%）');
@@ -276,6 +283,7 @@ async function loadPicks(){
       c.append(a);
       root.append(c);
     }
+    if(d.picks.length)root.prepend(el('div','表示中の買い目を全部買うと合計 '+yen(dayTotal)+'（1レース予算 '+yen(Number($('budget').value)||1000)+'）','card'));
   }catch(e){
     $('picksStamp').textContent='買い目データを読み込めません。';
   }
@@ -299,6 +307,27 @@ async function loadRecord(){
     }
     if(grid.children.length)sum.append(grid);
     else sum.append(el('div','まだ精算済みの記録がありません。指定レースが出て結果が確定すると、ここに実績が貯まります。','card'));
+    const settled=d.entries.filter(e=>e.settled).slice().reverse();
+    if(settled.length>=2){
+      let cum=0;const pts=settled.map(e=>{cum+=e.bets.reduce((a,b)=>a+(b.payout||0),0)-100*e.bets.length;return cum});
+      const min=Math.min(0,...pts),max=Math.max(0,...pts),range=(max-min)||1;
+      const W=320,H=110,pad=8;
+      const xy=pts.map((v,i)=>[pad+i*(W-2*pad)/(pts.length-1),H-pad-(v-min)/range*(H-2*pad)]);
+      const zeroY=H-pad-(0-min)/range*(H-2*pad);
+      const card=el('div',null,'card');
+      card.append(el('strong','累積収支（100円均等・'+settled.length+'件）'));
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.width='100%';
+      const zl=document.createElementNS(svg.namespaceURI,'line');
+      zl.setAttribute('x1',0);zl.setAttribute('x2',W);zl.setAttribute('y1',zeroY);zl.setAttribute('y2',zeroY);
+      zl.setAttribute('stroke','#64748b');zl.setAttribute('stroke-dasharray','4 4');svg.append(zl);
+      const pl=document.createElementNS(svg.namespaceURI,'polyline');
+      pl.setAttribute('points',xy.map(p=>p.join(',')).join(' '));
+      pl.setAttribute('fill','none');pl.setAttribute('stroke',cum>=0?'#34d399':'#f87171');pl.setAttribute('stroke-width','2.5');
+      svg.append(pl);card.append(svg);
+      card.append(el('small','現在 '+(cum>=0?'+':'')+yen(cum)));
+      sum.append(card);
+    }
     const root=$('recordList');
     root.replaceChildren();
     for(const e of d.entries.slice(0,50)){
