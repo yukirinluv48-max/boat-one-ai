@@ -194,12 +194,6 @@ def update_record(picks, now):
             'recorded_at': now.isoformat(),
             'settled': False,
         }
-    for entry_id in new_ids:
-        e = entries[entry_id]
-        cat = {'tokusen_place': '特選・複勝', 'tokusen_win': '特選・単勝', 'place_only': '本命・複勝のみ', 'win_only': '本命・単勝のみ', 'jun_place': '準本命・複勝', 'both': '控えめ・両方該当'}.get(e['category'], '')
-        bets = '／'.join(b['type'] + '1号艇' for b in e['bets'])
-        notify(f"指定レース {STADIUMS.get(e['stadium_number'], '')} {e['race_number']}R",
-               f"{cat} 買い目: {bets} 締切 {e['close_at'][11:16]}")
     for entry in entries.values():
         close = dt.datetime.fromisoformat(entry['close_at'])
         if not entry.get('settled') and not entry.get('notified_close') and now < close <= now + dt.timedelta(minutes=30):
