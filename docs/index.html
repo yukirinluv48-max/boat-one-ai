@@ -56,7 +56,7 @@ th:first-child,td:first-child{text-align:left}
         <option value="10000">10,000円</option>
       </select>
     </label>
-    <p class="muted">複勝は回収率が高い反面、売上が小さく自分の購入でオッズが下がるため500円までにし、残りを単勝に回します。</p>
+    <p class="muted">1号艇が2着のとき複勝の払戻で予算分を取り戻せるよう分配します（外れたときのマイナスを減らす分配）。複勝は売上が小さく自分の購入でオッズが下がるため500円までです。</p>
   </div>
   <div id="picksList"></div>
   <div class="card warn" id="picksNote"></div>
@@ -219,10 +219,17 @@ async function loadPicks(){
       b.append(x,el('span','1号艇 '+(p.boat1_name||'')));
       c.append(b);
       const budget=Number($('budget').value)||1000;
-      const hasPlace=p.bets.some(b=>b.type==='複勝');
+      const placeBet=p.bets.find(b=>b.type==='複勝');
+      const hasPlace=!!placeBet;
       const hasWin=p.bets.some(b=>b.type==='単勝');
-      // 複勝は500円まで（自分の購入でオッズが下がるため）、残りは単勝
-      const placeStake=hasPlace?Math.min(budget,500):0;
+      // 2着のとき複勝払戻（下限オッズで計算）で予算を取り戻せる金額を複勝へ。
+      // 複勝は500円まで（自分の購入でオッズが下がるため）、残りは単勝。
+      let placeStake=0;
+      if(hasPlace){
+        const need=placeBet.odds_low>0?Math.ceil(budget/placeBet.odds_low/100)*100:500;
+        placeStake=Math.min(budget,500,need);
+        if(hasWin&&budget>=200)placeStake=Math.min(placeStake,budget-100);
+      }
       const winStake=hasWin?budget-placeStake:0;
       for(const bet of p.bets){
         const odds=bet.type==='複勝'
@@ -233,6 +240,14 @@ async function loadPicks(){
       }
       if(hasPlace&&!hasWin&&budget>500)
         c.append(el('small','複勝のみのレースは500円までが目安です（残りは見送り）'));
+      const winBet=p.bets.find(b=>b.type==='単勝');
+      const placeReturn=hasPlace?Math.floor(placeStake*placeBet.odds_low/10)*10:0;
+      const winReturn=winBet?Math.floor(winStake*winBet.odds/10)*10:0;
+      const spent=placeStake+winStake;
+      c.append(el('small','1着なら払戻 約'+yen(placeReturn+winReturn)
+        +'／2着なら約'+yen(placeReturn)
+        +'（収支 '+(placeReturn-spent>=0?'+':'')+yen(placeReturn-spent)+'）'
+        +'／3着以下は'+yen(-spent)+' ※下限オッズでの見込み'));
       const a=el('a','公式オッズで確認');
       a.href=p.official_odds_url;a.target='_blank';a.rel='noopener';
       c.append(a);
