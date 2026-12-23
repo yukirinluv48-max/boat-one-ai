@@ -43,6 +43,21 @@ th:first-child,td:first-child{text-align:left}
   <h2>買い目・指定レース</h2>
   <p class="muted">締切3時間以内のレースから、人気薄1号艇ロジックの条件を満たす指定レースと買い目を自動で出します。約10分ごとに更新されます。</p>
   <p class="muted" id="picksStamp">読み込み中</p>
+  <div class="card">
+    <label>1レースの予算
+      <select id="budget">
+        <option value="100">100円</option>
+        <option value="300">300円</option>
+        <option value="500">500円</option>
+        <option value="1000" selected>1,000円</option>
+        <option value="2000">2,000円</option>
+        <option value="3000">3,000円</option>
+        <option value="5000">5,000円</option>
+        <option value="10000">10,000円</option>
+      </select>
+    </label>
+    <p class="muted">複勝は回収率が高い反面、売上が小さく自分の購入でオッズが下がるため500円までにし、残りを単勝に回します。</p>
+  </div>
   <div id="picksList"></div>
   <div class="card warn" id="picksNote"></div>
 </section>
@@ -203,12 +218,21 @@ async function loadPicks(){
       x.style.background='#fff';x.style.color='#111';
       b.append(x,el('span','1号艇 '+(p.boat1_name||'')));
       c.append(b);
+      const budget=Number($('budget').value)||1000;
+      const hasPlace=p.bets.some(b=>b.type==='複勝');
+      const hasWin=p.bets.some(b=>b.type==='単勝');
+      // 複勝は500円まで（自分の購入でオッズが下がるため）、残りは単勝
+      const placeStake=hasPlace?Math.min(budget,500):0;
+      const winStake=hasWin?budget-placeStake:0;
       for(const bet of p.bets){
         const odds=bet.type==='複勝'
           ? '複勝オッズ '+bet.odds_low+'〜'+bet.odds_high+'倍'
           : '単勝オッズ '+bet.odds+'倍';
-        c.append(el('div','買い目：'+bet.type+' 1号艇（'+odds+'）','hit'));
+        const stake=bet.type==='複勝'?placeStake:winStake;
+        c.append(el('div','買い目：'+bet.type+' 1号艇 '+yen(stake)+'（'+odds+'）','hit'));
       }
+      if(hasPlace&&!hasWin&&budget>500)
+        c.append(el('small','複勝のみのレースは500円までが目安です（残りは見送り）'));
       const a=el('a','公式オッズで確認');
       a.href=p.official_odds_url;a.target='_blank';a.rel='noopener';
       c.append(a);
@@ -265,6 +289,14 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{
+  const saved=localStorage.getItem('boat-one-budget');
+  if(saved)$('budget').value=saved;
+}catch(e){}
+$('budget').onchange=()=>{
+  try{localStorage.setItem('boat-one-budget',$('budget').value)}catch(e){}
+  loadPicks();
+};
 load();
 loadPicks();
 setInterval(loadPicks,60000);
