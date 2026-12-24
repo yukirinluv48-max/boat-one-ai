@@ -187,7 +187,7 @@ function renderLogic(){
 }
 async function loadPicks(){
   try{
-    const res=await fetch('picks.json',{cache:'no-store'});
+    const res=await fetch('picks.json?v='+Date.now(),{cache:'no-store'});
     if(!res.ok)throw new Error(res.status);
     const d=await res.json();
     const ageMin=Math.max(0,Math.round((Date.now()-new Date(d.updated))/60000));
@@ -302,7 +302,7 @@ async function loadPicks(){
 }
 async function loadRecord(){
   try{
-    const res=await fetch('record.json',{cache:'no-store'});
+    const res=await fetch('record.json?v='+Date.now(),{cache:'no-store'});
     if(!res.ok)throw new Error(res.status);
     const d=await res.json();
     $('recordStamp').textContent='更新 '+String(d.updated||'').replace('T',' ').slice(0,16)
@@ -371,7 +371,7 @@ async function loadRecord(){
 }
 async function load(){
   try{
-    const res=await fetch('data.json',{cache:'no-store'});
+    const res=await fetch('data.json?v='+Date.now(),{cache:'no-store'});
     if(!res.ok)throw new Error(res.status);
     data=await res.json();
     $('stamp').textContent='検証データ更新 '+String(data.updated).replace('T',' ').slice(0,16);
@@ -381,7 +381,9 @@ async function load(){
     $('notice').textContent='データを読み込めません。公開設定または通信を確認してください。';
   }
 }
-$('refresh').onclick=()=>{load();loadPicks();loadRecord()};
+$('refresh').onclick=async()=>{const b=$('refresh');b.textContent='更新中…';b.disabled=true;
+  await Promise.allSettled([load(),loadPicks(),loadRecord()]);
+  b.textContent='更新';b.disabled=false};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.tab);
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
