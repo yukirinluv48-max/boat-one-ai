@@ -304,7 +304,11 @@ async function loadRecord(){
     sum.replaceChildren();
     const labels={total:'全体',tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'複勝のみ該当',win_only:'単勝のみ該当',jun_place:'準本命・複勝',both:'両方該当'};
     const grid=el('div',null,'grid');
-    for(const key of ['tokusen_place','tokusen_win','place_only','win_only']){
+    const mainKeys=['tokusen_place','tokusen_win','place_only','win_only'];
+    const mainProfit=mainKeys.reduce((a,k)=>a+(((d.summary||{})[k]||{}).profit||0),0);
+    const mainBets=mainKeys.reduce((a,k)=>a+(((d.summary||{})[k]||{}).bets||0),0);
+    if(mainBets)tile(grid,'特選＋本命 累計収支（100円均等・'+mainBets+'件）',(mainProfit>=0?'+':'')+yen(mainProfit));
+    for(const key of mainKeys){
       const s=(d.summary||{})[key];
       if(!s)continue;
       tile(grid,labels[key]+' 回収率（'+s.bets+'件）',pct(s.roi));
