@@ -263,6 +263,8 @@ async function loadPicks(){
       }
       const spentTotal=placeStake+winStake;
       dayTotal+=spentTotal;
+      if(hasPlace&&!hasWin)c.append(el('div','買うのは複勝だけ（単勝は買わない）','warn'));
+      if(hasWin&&!hasPlace)c.append(el('div','買うのは単勝だけ（複勝は買わない）','warn'));
       const alloc=[];
       if(placeStake)alloc.push('複勝 '+yen(placeStake)+'（'+Math.round(placeStake/spentTotal*100)+'%）');
       if(winStake)alloc.push('単勝 '+yen(winStake)+'（'+Math.round(winStake/spentTotal*100)+'%）');
