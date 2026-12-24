@@ -304,7 +304,7 @@ async function loadRecord(){
     sum.replaceChildren();
     const labels={total:'全体',tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'複勝のみ該当',win_only:'単勝のみ該当',jun_place:'準本命・複勝',both:'両方該当'};
     const grid=el('div',null,'grid');
-    for(const key of ['total','tokusen_place','tokusen_win','place_only','win_only','jun_place','both']){
+    for(const key of ['tokusen_place','tokusen_win','place_only','win_only']){
       const s=(d.summary||{})[key];
       if(!s)continue;
       tile(grid,labels[key]+' 回収率（'+s.bets+'件）',pct(s.roi));
