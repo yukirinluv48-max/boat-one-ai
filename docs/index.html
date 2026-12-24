@@ -235,6 +235,13 @@ async function loadPicks(){
         c.append(el('span',catLabel,tierCls));
       }
       if(p.title)c.append(el('small',p.title+(p.subtitle?'／'+p.subtitle:'')));
+      const cond={tokusen_place:'条件：複勝上限2.5倍以上・単勝3.0倍未満・A級',
+        tokusen_win:'条件：単勝3.0倍以上・複勝上限2.5倍未満・A級',
+        place_only:'条件：複勝上限2.5倍以上・単勝3.0倍未満',
+        win_only:'条件：単勝3.0倍以上・複勝上限2.5倍未満',
+        jun_place:'条件：複勝上限2.2〜2.5倍・単勝3.0倍未満',
+        both:'条件：複勝上限2.5倍以上・単勝3.0倍以上'}[p.category];
+      if(cond)c.append(el('small',cond+'／現在 単勝'+(p.boat1_win_odds??'—')+'倍・複勝'+(p.boat1_place_odds_low??'—')+'〜'+(p.boat1_place_odds_high??'—')+'倍'));
       const b=el('div',null,'boats');
       const x=el('span','1','boat');
       x.style.background='#fff';x.style.color='#111';
