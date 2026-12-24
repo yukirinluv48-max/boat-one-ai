@@ -196,10 +196,10 @@ def update_record(picks, now):
         }
     for entry in entries.values():
         close = dt.datetime.fromisoformat(entry['close_at'])
-        if not entry.get('settled') and not entry.get('notified_close') and now < close <= now + dt.timedelta(minutes=30):
+        if not entry.get('settled') and not entry.get('notified_close') and now < close <= now + dt.timedelta(minutes=45):
             entry['notified_close'] = True
             bets = '／'.join(b['type'] + '1号艇' for b in entry['bets'])
-            notify(f"締切30分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
+            notify(f"締切45分以内 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
                    f"買い目: {bets} 締切 {entry['close_at'][11:16]} オッズ確認を忘れずに")
     docs = {}
     for entry in entries.values():

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   schedule:
     # Every 10 minutes, 08:00-22:50 JST (23:00-13:50 UTC).
-    - cron: '*/10 23,0-13 * * *'
+    - cron: '*/5 23,0-13 * * *'
 
 permissions:
   contents: write
