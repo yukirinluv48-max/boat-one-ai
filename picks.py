@@ -200,7 +200,7 @@ def update_record(picks, now):
                 and (entry.get('category') in ('tokusen_place', 'tokusen_win')
                      or (entry.get('boat1_win_odds') or 0) >= 8
                      or (entry.get('boat1_place_odds_high') or 0) >= 5)
-                and now < close <= now + dt.timedelta(minutes=45)):
+                and now < close <= now + dt.timedelta(minutes=12)):
             entry['notified_close'] = True
             bets = '／'.join(b['type'] + '1号艇' for b in entry['bets'])
             label = {'tokusen_place': '★特選・複勝', 'tokusen_win': '★特選・単勝',
@@ -208,7 +208,7 @@ def update_record(picks, now):
                      'jun_place': '準本命・複勝', 'both': '控えめ・複勝'}[entry['category']]
             if (entry.get('boat1_win_odds') or 0) >= 8 or (entry.get('boat1_place_odds_high') or 0) >= 5:
                 label += ' 🔥大穴'
-            notify(f"{label} 締切45分以内 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
+            notify(f"{label} 締切10分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
                    f"買い目: {bets} 締切 {entry['close_at'][11:16]} オッズ確認を忘れずに")
     docs = {}
     for entry in entries.values():
