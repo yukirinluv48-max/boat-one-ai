@@ -63,6 +63,9 @@ th:first-child,td:first-child{text-align:left}
 .rec .amt{font-size:19px;font-weight:900;text-align:right;white-space:nowrap}
 .dayhead{margin:18px 2px 4px;font-weight:900;color:#cfe8f5}
 .badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:900;margin-right:6px}
+.tier-ana{background:linear-gradient(135deg,#dc2626,#f97316);color:#fff;margin-left:8px;box-shadow:0 0 14px rgba(249,115,22,.65);animation:anaPulse 1.6s ease-in-out infinite}
+@keyframes anaPulse{50%{box-shadow:0 0 24px rgba(249,115,22,.95)}}
+@media (prefers-reduced-motion:reduce){.tier-ana{animation:none}}
 </style>
 </head>
 <body>
@@ -245,6 +248,14 @@ async function loadPicks(){
           :p.category==='jun_place'?'tier tier-jun'
           :p.category==='both'?'tier tier-both':'tier tier-honmei';
         c.append(el('span',catLabel,tierCls));
+      }
+      const anaWin=(p.boat1_win_odds||0)>=8,anaPlace=(p.boat1_place_odds_high||0)>=5;
+      if(anaWin||anaPlace){
+        const parts=[];
+        if(anaWin)parts.push('単勝'+p.boat1_win_odds+'倍（過去221%）');
+        if(anaPlace)parts.push('複勝上限'+p.boat1_place_odds_high+'倍（過去223%）');
+        c.append(el('span','🔥大穴 '+parts.join('・'),'tier tier-ana'));
+        c.append(el('small','大穴は件数が少なくブレが大きい条件です。金額は普段どおりで。','warn'));
       }
       if(p.title)c.append(el('small',p.title+(p.subtitle?'／'+p.subtitle:'')));
       const cond={tokusen_place:'条件：複勝上限2.5倍以上・単勝3.0倍未満・A級',
