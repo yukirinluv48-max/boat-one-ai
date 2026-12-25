@@ -52,6 +52,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 th{color:var(--muted);font-size:12px}
 th:first-child,td:first-child{text-align:left}
+.hero{text-align:center;padding:22px 16px}
+.hero .num{font-size:44px;font-weight:900;line-height:1.15}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.catrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.catrow .roi{font-size:26px;font-weight:900;text-align:right}
+.bar{height:8px;border-radius:99px;background:#1e425f;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;margin:8px 0}
+.rec .amt{font-size:19px;font-weight:900;text-align:right;white-space:nowrap}
+.dayhead{margin:18px 2px 4px;font-weight:900;color:#cfe8f5}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:900;margin-right:6px}
 </style>
 </head>
 <body>
@@ -306,64 +317,78 @@ async function loadRecord(){
     const res=await fetch('record.json?v='+Date.now(),{cache:'no-store'});
     if(!res.ok)throw new Error(res.status);
     const d=await res.json();
-    $('recordStamp').textContent='更新 '+String(d.updated||'').replace('T',' ').slice(0,16)
-      +'／記録 '+d.entries.length+'件';
-    const sum=$('recordSummary');
-    sum.replaceChildren();
-    const labels={total:'全体',tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'複勝のみ該当',win_only:'単勝のみ該当',jun_place:'準本命・複勝',both:'両方該当'};
-    const grid=el('div',null,'grid');
-    const mainKeys=['tokusen_place','tokusen_win','place_only','win_only'];
-    const mainProfit=mainKeys.reduce((a,k)=>a+(((d.summary||{})[k]||{}).profit||0),0);
-    const mainBets=mainKeys.reduce((a,k)=>a+(((d.summary||{})[k]||{}).bets||0),0);
-    if(mainBets)tile(grid,'特選＋本命 累計収支（100円均等・'+mainBets+'件）',(mainProfit>=0?'+':'')+yen(mainProfit));
-    for(const key of mainKeys){
-      const s=(d.summary||{})[key];
-      if(!s)continue;
-      tile(grid,labels[key]+' 回収率（'+s.bets+'件）',pct(s.roi));
-      tile(grid,labels[key]+' 収支',yen(s.profit));
+    $('recordStamp').textContent='更新 '+String(d.updated||'').replace('T',' ').slice(0,16);
+    const sum=$('recordSummary');sum.replaceChildren();
+    const labels={tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'本命・複勝',win_only:'本命・単勝'};
+    const mainKeys=Object.keys(labels);
+    const S=k=>(d.summary||{})[k]||{bets:0,hits:0,profit:0,roi:0};
+    const bets=mainKeys.reduce((a,k)=>a+S(k).bets,0);
+    const profit=mainKeys.reduce((a,k)=>a+S(k).profit,0);
+    const roi=bets?((bets*100+profit)/(bets*100)*100):0;
+    if(!bets){sum.append(el('div','まだ精算済みの記録がありません。','card'));}
+    else{
+      const hero=el('div',null,'card hero');
+      hero.append(el('small','特選＋本命 累計収支（100円均等・'+bets+'件）'));
+      hero.append(el('div',(profit>=0?'+':'')+yen(profit),'num '+(profit>=0?'pos':'neg')));
+      hero.append(el('div','回収率 '+pct(roi),'big '+(roi>=100?'pos':'neg')));
+      sum.append(hero);
+      for(const key of mainKeys){
+        const s=S(key);if(!s.bets)continue;
+        const c=el('div',null,'card');
+        const row=el('div',null,'catrow');
+        const left=el('div');
+        left.append(el('strong',labels[key]));
+        left.append(el('div',s.bets+'件・的中'+s.hits+'件・収支 '+(s.profit>=0?'+':'')+yen(s.profit),'muted'));
+        row.append(left,el('div',pct(s.roi),'roi '+(s.roi>=100?'pos':'neg')));
+        c.append(row);
+        const bar=el('div',null,'bar'),fill=el('i');
+        fill.style.width=Math.min(100,s.roi/2)+'%';
+        fill.style.background=s.roi>=100?'var(--green)':'var(--red)';
+        bar.append(fill);c.append(bar);
+        sum.append(c);
+      }
+      const settled=d.entries.filter(e=>e.settled&&mainKeys.includes(e.category)).slice().reverse();
+      if(settled.length>=2){
+        let cum=0;const pts=settled.map(e=>{cum+=e.bets.reduce((a,b)=>a+(b.payout||0),0)-100*e.bets.length;return cum});
+        const min=Math.min(0,...pts),max=Math.max(0,...pts),range=(max-min)||1;
+        const W=320,H=110,pad=8;
+        const xy=pts.map((v,i)=>[pad+i*(W-2*pad)/(pts.length-1),H-pad-(v-min)/range*(H-2*pad)]);
+        const zeroY=H-pad-(0-min)/range*(H-2*pad);
+        const card=el('div',null,'card');
+        card.append(el('strong','累積収支の推移（特選＋本命）'));
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.width='100%';
+        const zl=document.createElementNS(svg.namespaceURI,'line');
+        zl.setAttribute('x1',0);zl.setAttribute('x2',W);zl.setAttribute('y1',zeroY);zl.setAttribute('y2',zeroY);
+        zl.setAttribute('stroke','#64748b');zl.setAttribute('stroke-dasharray','4 4');svg.append(zl);
+        const pl=document.createElementNS(svg.namespaceURI,'polyline');
+        pl.setAttribute('points',xy.map(p=>p.join(',')).join(' '));
+        pl.setAttribute('fill','none');pl.setAttribute('stroke',cum>=0?'#34d399':'#f87171');pl.setAttribute('stroke-width','2.5');
+        svg.append(pl);card.append(svg);
+        sum.append(card);
+      }
     }
-    if(grid.children.length)sum.append(grid);
-    else sum.append(el('div','まだ精算済みの記録がありません。指定レースが出て結果が確定すると、ここに実績が貯まります。','card'));
-    const settled=d.entries.filter(e=>e.settled).slice().reverse();
-    if(settled.length>=2){
-      let cum=0;const pts=settled.map(e=>{cum+=e.bets.reduce((a,b)=>a+(b.payout||0),0)-100*e.bets.length;return cum});
-      const min=Math.min(0,...pts),max=Math.max(0,...pts),range=(max-min)||1;
-      const W=320,H=110,pad=8;
-      const xy=pts.map((v,i)=>[pad+i*(W-2*pad)/(pts.length-1),H-pad-(v-min)/range*(H-2*pad)]);
-      const zeroY=H-pad-(0-min)/range*(H-2*pad);
-      const card=el('div',null,'card');
-      card.append(el('strong','累積収支（100円均等・'+settled.length+'件）'));
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.width='100%';
-      const zl=document.createElementNS(svg.namespaceURI,'line');
-      zl.setAttribute('x1',0);zl.setAttribute('x2',W);zl.setAttribute('y1',zeroY);zl.setAttribute('y2',zeroY);
-      zl.setAttribute('stroke','#64748b');zl.setAttribute('stroke-dasharray','4 4');svg.append(zl);
-      const pl=document.createElementNS(svg.namespaceURI,'polyline');
-      pl.setAttribute('points',xy.map(p=>p.join(',')).join(' '));
-      pl.setAttribute('fill','none');pl.setAttribute('stroke',cum>=0?'#34d399':'#f87171');pl.setAttribute('stroke-width','2.5');
-      svg.append(pl);card.append(svg);
-      card.append(el('small','現在 '+(cum>=0?'+':'')+yen(cum)));
-      sum.append(card);
-    }
-    const root=$('recordList');
-    root.replaceChildren();
-    for(const e of d.entries.slice(0,50)){
-      const c=el('article',null,'card'),line=el('div',null,'line');
+    const root=$('recordList');root.replaceChildren();
+    const catLabel={tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'本命・複勝',win_only:'本命・単勝',jun_place:'準本命・複勝',both:'控えめ・複勝'};
+    const tierClass={tokusen_place:'tier-tokusen',tokusen_win:'tier-tokusen',place_only:'tier-honmei',win_only:'tier-honmei',jun_place:'tier-jun',both:'tier-both'};
+    let lastDay='';
+    for(const e of d.entries.slice(0,60)){
+      if(e.day!==lastDay){lastDay=e.day;root.append(el('div',e.day.slice(5).replace('-','/'),'dayhead'));}
+      const c=el('article',null,'card rec');
+      const left=el('div');
       const venue=STADIUMS[e.stadium_number]||('場'+e.stadium_number);
-      line.append(el('strong',venue+' '+e.race_number+'R'),
-        el('small',e.day+' 締切 '+e.close_at.slice(11,16)));
-      c.append(line);
-      const catLabel={tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'複勝のみ該当',win_only:'単勝のみ該当',jun_place:'準本命・複勝',both:'両方該当'}[e.category]||'';
-      c.append(el('small',catLabel+'／1号艇 '+(e.boat1_name||'')
-        +'／単勝'+(e.boat1_win_odds??'—')+'倍・複勝'+(e.boat1_place_odds_low??'—')+'〜'+(e.boat1_place_odds_high??'—')+'倍'));
+      const t=el('div');
+      t.append(el('span',catLabel[e.category]||'','badge '+(tierClass[e.category]||'tier-jun')));
+      t.append(el('strong',venue+' '+e.race_number+'R'));
+      left.append(t);
+      left.append(el('small',(e.boat1_name||'')+'／締切'+e.close_at.slice(11,16)
+        +(e.settled?'／1号艇 '+e.result_place+'着':'／結果待ち')));
+      c.append(left);
       if(e.settled){
         const paid=e.bets.reduce((a,b)=>a+(b.payout||0),0);
-        const spent=100*e.bets.length;
-        c.append(el('div','結果：1号艇 '+e.result_place+'着／払戻 '+yen(paid)+'（収支 '+(paid-spent>=0?'+':'')+yen(paid-spent)+'）',
-          paid>spent?'hit':''));
-      }else{
-        c.append(el('div','結果待ち'));
-      }
+        const diff=paid-100*e.bets.length;
+        c.append(el('div',(diff>=0?'+':'')+yen(diff),'amt '+(diff>0?'pos':diff<0?'neg':'')));
+      }else c.append(el('div','—','amt muted'));
       root.append(c);
     }
   }catch(e){
