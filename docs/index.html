@@ -103,7 +103,7 @@ th:first-child,td:first-child{text-align:left}
         <option value="10000">10,000円</option>
       </select>
     </label>
-    <p class="muted">1号艇が2着のとき複勝の払戻で予算分を取り戻せるよう分配します（外れたときのマイナスを減らす分配）。複勝は売上が小さく自分の購入でオッズが下がるため500円までです。</p>
+    <p class="muted">1号艇が2着のとき複勝の払戻で予算分を取り戻せるよう分配します（外れたときのマイナスを減らす分配）。複勝は売上が小さく自分の購入でオッズが下がるため500円までです。強い条件ほど厚く買う重み付けをします（特選2倍・大穴3倍・準本命/控えめ0.5倍）。</p>
   </div>
   <div id="picksSummary"></div>
   <div id="picksList"></div>
@@ -270,7 +270,11 @@ async function loadPicks(){
       x.style.background='#fff';x.style.color='#111';
       b.append(x,el('span','1号艇 '+(p.boat1_name||'')));
       c.append(b);
-      const budget=Number($('budget').value)||1000;
+      const baseBudget=Number($('budget').value)||1000;
+      const ana=(p.boat1_win_odds||0)>=8||(p.boat1_place_odds_high||0)>=5;
+      const mult=ana?3:p.category.startsWith('tokusen')?2:(p.category==='jun_place'||p.category==='both')?0.5:1;
+      const budget=Math.max(100,Math.round(baseBudget*mult/100)*100);
+      if(mult!==1)c.append(el('div','重み付け ×'+mult+'（基準 '+yen(baseBudget)+' → このレース '+yen(budget)+'）','hit'));
       const placeBet=p.bets.find(b=>b.type==='複勝');
       const hasPlace=!!placeBet;
       const hasWin=p.bets.some(b=>b.type==='単勝');
@@ -318,7 +322,7 @@ async function loadPicks(){
       c.append(a,buy);
       root.append(c);
     }
-    if(d.picks.length)root.prepend(el('div','表示中の買い目を全部買うと合計 '+yen(dayTotal)+'（1レース予算 '+yen(Number($('budget').value)||1000)+'）','card'));
+    if(d.picks.length)root.prepend(el('div','表示中の買い目を全部買うと合計 '+yen(dayTotal)+'（基準予算 '+yen(Number($('budget').value)||1000)+'・重み付け込み）','card'));
   }catch(e){
     $('picksStamp').textContent='買い目データを読み込めません。';
   }
