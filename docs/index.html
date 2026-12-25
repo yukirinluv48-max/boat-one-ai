@@ -63,9 +63,11 @@ th:first-child,td:first-child{text-align:left}
 .rec .amt{font-size:19px;font-weight:900;text-align:right;white-space:nowrap}
 .dayhead{margin:18px 2px 4px;font-weight:900;color:#cfe8f5}
 .badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:900;margin-right:6px}
+.tier-oikaze{background:#064e3b;color:#a7f3d0}
 .tier-ana{background:linear-gradient(135deg,#dc2626,#f97316);color:#fff;margin-left:8px;box-shadow:0 0 14px rgba(249,115,22,.65);animation:anaPulse 1.6s ease-in-out infinite}
 @keyframes anaPulse{50%{box-shadow:0 0 24px rgba(249,115,22,.95)}}
-@media (prefers-reduced-motion:reduce){.tier-ana{animation:none}}
+@media (prefers-reduced-motion:reduce){.tier-oikaze{background:#064e3b;color:#a7f3d0}
+.tier-ana{animation:none}}
 .pickhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pickhead strong{font-size:22px}
 .count{font-weight:900;padding:4px 12px;border-radius:999px;background:#16334d;white-space:nowrap}
@@ -201,6 +203,7 @@ function renderLogic(){
   const prio=[
     ['🔥 大穴','単勝8倍以上 221%／複勝上限5倍以上 223%・金額3倍',222],
     ['★ 特選','複勝のみ×A級 171%／単勝のみ×A級 178%・金額2倍',174],
+    ['🍃 追い風','風3〜5m・相手が弱い・展示3位以内・Fなしのうち3つ以上で金額1.5倍',215],
     ['本命','複勝のみ 156%／単勝のみ 134%・金額1倍',145],
     ['準本命・控えめ','複勝2.2〜2.5倍 114%／両方該当 112%・金額0.5倍',113],
   ];
@@ -260,9 +263,10 @@ async function loadPicks(){
       if(catLabel)c.append(el('span',catLabel,tierCls));
       const anaWin=(p.boat1_win_odds||0)>=8,anaPlace=(p.boat1_place_odds_high||0)>=5;
       if(anaWin||anaPlace)c.append(el('span','🔥大穴','tier tier-ana'));
+      if((p.oikaze||0)>=3)c.append(el('span','🍃追い風 '+p.oikaze+'/4','tier tier-oikaze'));
       const baseBudget=Number($('budget').value)||1000;
       const ana=anaWin||anaPlace;
-      const mult=ana?3:p.category.startsWith('tokusen')?2:(p.category==='jun_place'||p.category==='both')?0.5:1;
+      const mult=(ana?3:p.category.startsWith('tokusen')?2:(p.category==='jun_place'||p.category==='both')?0.5:1)*((p.oikaze||0)>=3?1.5:1);
       const budget=Math.max(100,Math.round(baseBudget*mult/100)*100);
       const placeBet=p.bets.find(b=>b.type==='複勝');
       const hasPlace=!!placeBet,hasWin=p.bets.some(b=>b.type==='単勝');

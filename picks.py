@@ -274,6 +274,20 @@ def collect(now=None):
             checked += 1
             racer = (race.get('racers') or {}).get('1') or {}
             category, bets = classify(odds, stadium_no, racer.get('rank_number'))
+            # 追い風スコア: 風3-5m / 相手最強の全国勝率<6.5 / 展示3位以内 / Fなし
+            preview = race.get('preview') or {}
+            racers = race.get('racers') or {}
+            opp_nat = max(((racers.get(str(i)) or {}).get('national_win_rate') or 0) for i in range(2, 7))
+            pv_racers = preview.get('racers') or {}
+            exh1 = (pv_racers.get('1') or {}).get('exhibition_time')
+            exh_rank = None
+            if exh1:
+                exh_rank = 1 + sum(1 for i in range(2, 7)
+                                   if ((pv_racers.get(str(i)) or {}).get('exhibition_time') or 99) < exh1)
+            wind = preview.get('wind_speed')
+            oikaze = (int(wind is not None and 3 <= wind <= 5) + int(0 < opp_nat < 6.5)
+                      + int(exh_rank is not None and exh_rank <= 3)
+                      + int((racer.get('flying_count') or 0) == 0))
             if not bets:
                 continue
             picks.append({
@@ -288,6 +302,7 @@ def collect(now=None):
                 'boat1_place_odds_low': odds['place_low'],
                 'boat1_place_odds_high': odds['place_high'],
                 'category': category,
+                'oikaze': oikaze,
                 'bets': bets,
                 'official_odds_url': (
                     'https://www.boatrace.jp/owpc/pc/race/oddstf'
