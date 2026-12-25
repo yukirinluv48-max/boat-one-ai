@@ -66,6 +66,21 @@ th:first-child,td:first-child{text-align:left}
 .tier-ana{background:linear-gradient(135deg,#dc2626,#f97316);color:#fff;margin-left:8px;box-shadow:0 0 14px rgba(249,115,22,.65);animation:anaPulse 1.6s ease-in-out infinite}
 @keyframes anaPulse{50%{box-shadow:0 0 24px rgba(249,115,22,.95)}}
 @media (prefers-reduced-motion:reduce){.tier-ana{animation:none}}
+.pickhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pickhead strong{font-size:22px}
+.count{font-weight:900;padding:4px 12px;border-radius:999px;background:#16334d;white-space:nowrap}
+.count.soon{background:#7f1d1d;color:#fecaca}
+.buybox{background:linear-gradient(135deg,#052e22,#064e3b);border:1px solid #10b981;border-radius:16px;padding:14px 16px;margin:12px 0}
+.buyrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.buyrow .what{font-size:20px;font-weight:900}
+.buyrow .amt{font-size:32px;font-weight:900;color:var(--green);white-space:nowrap}
+.dont{color:var(--gold);font-weight:800;margin-top:6px}
+.scen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0;text-align:center}
+.scen div{background:#0b1e30;border:1px solid var(--line);border-radius:12px;padding:8px 4px}
+.scen b{display:block;font-size:17px}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btnrow a{text-align:center;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:#16334d;font-size:16px}
+.btnrow a.main{background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#04202e;border:none}
 </style>
 </head>
 <body>
@@ -212,74 +227,31 @@ async function loadPicks(){
     $('picksStamp').className=ageMin>20?'stale':'muted';
     $('picksNote').textContent=d.note||'';
     const counts={tokusen:0,honmei:0,jun:0,both:0};
+    let rankNo=0;
     for(const p of d.picks){
-      if(p.category.startsWith('tokusen'))counts.tokusen++;
-      else if(p.category==='jun_place')counts.jun++;
-      else if(p.category==='both')counts.both++;
-      else counts.honmei++;
-    }
-    const sum=$('picksSummary');
-    sum.replaceChildren();
-    const sg=el('div',null,'summary');
-    [['★特選',counts.tokusen],['本命',counts.honmei],['準本命',counts.jun],['控えめ',counts.both]]
-      .forEach(([k,v])=>{const c=el('div',null,'card');c.append(el('div',String(v),'num'),el('small',k));sg.append(c)});
-    sum.append(sg);
-    const root=$('picksList');
-    root.replaceChildren();
-    let dayTotal=0;
-    if(!d.picks.length){
-      root.append(el('div','現在、条件を満たす指定レースはありません。締切が近づくと自動で出ます。','card'));
-    }
-    for(const p of d.picks){
-      const c=el('article',null,'card'),line=el('div',null,'line');
+      rankNo++;
+      const c=el('article',null,'card');
       const venue=STADIUMS[p.stadium_number]||('場'+p.stadium_number);
       const mins=Math.max(0,Math.round((new Date(p.close_at)-Date.now())/60000));
-      line.append(el('strong',venue+' '+p.race_number+'R'),
-        el('small','締切 '+p.close_at.slice(11,16)+'（あと'+mins+'分）'+(mins<=10?' まもなく締切':''),mins<=10?'urgent':''));
-      c.append(line);
-      const catLabel={tokusen_place:'★特選：複勝のみ該当×A級（過去171%）',
-        tokusen_win:'★特選：単勝のみ該当×A級（過去178%）',
-        place_only:'本命：複勝のみ該当（過去156%）',
-        win_only:'本命：単勝のみ該当（過去134%）',
-        jun_place:'準本命：複勝2.2〜2.5倍（過去114%）',
-        both:'控えめ：両方該当（複勝のみ・過去112%）'}[p.category];
-      if(catLabel){
-        const tierCls=p.category.startsWith('tokusen')?'tier tier-tokusen'
-          :p.category==='jun_place'?'tier tier-jun'
-          :p.category==='both'?'tier tier-both':'tier tier-honmei';
-        c.append(el('span',catLabel,tierCls));
-      }
+      const head=el('div',null,'pickhead');
+      head.append(el('strong',rankNo+'. '+venue+' '+p.race_number+'R'));
+      head.append(el('span','締切 '+p.close_at.slice(11,16)+'・あと'+mins+'分','count'+(mins<=15?' soon':'')));
+      c.append(head);
+      const catLabel={tokusen_place:'★特選・複勝（過去171%）',tokusen_win:'★特選・単勝（過去178%）',
+        place_only:'本命・複勝（過去156%）',win_only:'本命・単勝（過去134%）',
+        jun_place:'準本命・複勝（過去114%）',both:'控えめ・複勝（過去112%）'}[p.category];
+      const tierCls=p.category.startsWith('tokusen')?'tier tier-tokusen'
+        :p.category==='jun_place'?'tier tier-jun'
+        :p.category==='both'?'tier tier-both':'tier tier-honmei';
+      if(catLabel)c.append(el('span',catLabel,tierCls));
       const anaWin=(p.boat1_win_odds||0)>=8,anaPlace=(p.boat1_place_odds_high||0)>=5;
-      if(anaWin||anaPlace){
-        const parts=[];
-        if(anaWin)parts.push('単勝'+p.boat1_win_odds+'倍（過去221%）');
-        if(anaPlace)parts.push('複勝上限'+p.boat1_place_odds_high+'倍（過去223%）');
-        c.append(el('span','🔥大穴 '+parts.join('・'),'tier tier-ana'));
-        c.append(el('small','大穴は件数が少なくブレが大きい条件です。金額は普段どおりで。','warn'));
-      }
-      if(p.title)c.append(el('small',p.title+(p.subtitle?'／'+p.subtitle:'')));
-      const cond={tokusen_place:'条件：複勝上限2.5倍以上・単勝3.0倍未満・A級',
-        tokusen_win:'条件：単勝3.0倍以上・複勝上限2.5倍未満・A級',
-        place_only:'条件：複勝上限2.5倍以上・単勝3.0倍未満',
-        win_only:'条件：単勝3.0倍以上・複勝上限2.5倍未満',
-        jun_place:'条件：複勝上限2.2〜2.5倍・単勝3.0倍未満',
-        both:'条件：複勝上限2.5倍以上・単勝3.0倍以上'}[p.category];
-      if(cond)c.append(el('small',cond+'／現在 単勝'+(p.boat1_win_odds??'—')+'倍・複勝'+(p.boat1_place_odds_low??'—')+'〜'+(p.boat1_place_odds_high??'—')+'倍'));
-      const b=el('div',null,'boats');
-      const x=el('span','1','boat');
-      x.style.background='#fff';x.style.color='#111';
-      b.append(x,el('span','1号艇 '+(p.boat1_name||'')));
-      c.append(b);
+      if(anaWin||anaPlace)c.append(el('span','🔥大穴','tier tier-ana'));
       const baseBudget=Number($('budget').value)||1000;
-      const ana=(p.boat1_win_odds||0)>=8||(p.boat1_place_odds_high||0)>=5;
+      const ana=anaWin||anaPlace;
       const mult=ana?3:p.category.startsWith('tokusen')?2:(p.category==='jun_place'||p.category==='both')?0.5:1;
       const budget=Math.max(100,Math.round(baseBudget*mult/100)*100);
-      if(mult!==1)c.append(el('div','重み付け ×'+mult+'（基準 '+yen(baseBudget)+' → このレース '+yen(budget)+'）','hit'));
       const placeBet=p.bets.find(b=>b.type==='複勝');
-      const hasPlace=!!placeBet;
-      const hasWin=p.bets.some(b=>b.type==='単勝');
-      // 2着のとき複勝払戻（下限オッズで計算）で予算を取り戻せる金額を複勝へ。
-      // 複勝は500円まで（自分の購入でオッズが下がるため）、残りは単勝。
+      const hasPlace=!!placeBet,hasWin=p.bets.some(b=>b.type==='単勝');
       let placeStake=0;
       if(hasPlace){
         const need=placeBet.odds_low>0?Math.ceil(budget/placeBet.odds_low/100)*100:500;
@@ -287,39 +259,35 @@ async function loadPicks(){
         if(hasWin&&budget>=200)placeStake=Math.min(placeStake,budget-100);
       }
       const winStake=hasWin?budget-placeStake:0;
+      const spent=placeStake+winStake;
+      dayTotal+=spent;
+      const box=el('div',null,'buybox');
       for(const bet of p.bets){
-        const odds=bet.type==='複勝'
-          ? '複勝オッズ '+bet.odds_low+'〜'+bet.odds_high+'倍'
-          : '単勝オッズ '+bet.odds+'倍';
         const stake=bet.type==='複勝'?placeStake:winStake;
-        c.append(el('div','買う：'+bet.type+' 1号艇 '+yen(stake),'buy'));
-        c.append(el('small',odds));
+        const row=el('div',null,'buyrow');
+        row.append(el('span','買う：'+bet.type+' 1号艇','what'),el('span',yen(stake),'amt'));
+        box.append(row);
       }
-      const spentTotal=placeStake+winStake;
-      dayTotal+=spentTotal;
-      if(hasPlace&&!hasWin)c.append(el('div','買うのは複勝だけ（単勝は買わない）','warn'));
-      if(hasWin&&!hasPlace)c.append(el('div','買うのは単勝だけ（複勝は買わない）','warn'));
-      const alloc=[];
-      if(placeStake)alloc.push('複勝 '+yen(placeStake)+'（'+Math.round(placeStake/spentTotal*100)+'%）');
-      if(winStake)alloc.push('単勝 '+yen(winStake)+'（'+Math.round(winStake/spentTotal*100)+'%）');
-      if(budget>spentTotal)alloc.push('見送り '+yen(budget-spentTotal));
-      c.append(el('div','オススメ分配：'+alloc.join('／'),'hit'));
-      if(hasPlace&&!hasWin&&budget>500)
-        c.append(el('small','複勝のみのレースは500円までが目安です（残りは見送り）'));
+      if(hasPlace&&!hasWin)box.append(el('div','⚠ 単勝は買わない','dont'));
+      if(hasWin&&!hasPlace)box.append(el('div','⚠ 複勝は買わない','dont'));
+      if(mult!==1)box.append(el('small','重み付け ×'+mult+'（基準 '+yen(baseBudget)+'）'));
+      c.append(box);
+      c.append(el('div','1号艇 '+(p.boat1_name||'')+'／現在 単勝'+(p.boat1_win_odds??'—')+'倍・複勝'+(p.boat1_place_odds_low??'—')+'〜'+(p.boat1_place_odds_high??'—')+'倍'));
       const winBet=p.bets.find(b=>b.type==='単勝');
       const placeReturn=hasPlace?Math.floor(placeStake*placeBet.odds_low/10)*10:0;
       const winReturn=winBet?Math.floor(winStake*winBet.odds/10)*10:0;
-      const spent=placeStake+winStake;
-      c.append(el('small','1着なら払戻 約'+yen(placeReturn+winReturn)
-        +'／2着なら約'+yen(placeReturn)
-        +'（収支 '+(placeReturn-spent>=0?'+':'')+yen(placeReturn-spent)+'）'
-        +'／3着以下は'+yen(-spent)+' ※下限オッズでの見込み'));
-      const a=el('a','公式オッズで確認');
+      const scen=el('div',null,'scen');
+      const cell=(label,val,cls)=>{const d=el('div');d.append(el('small',label),el('b',val,cls));return d};
+      scen.append(cell('1着なら','約'+yen(placeReturn+winReturn),'pos'),
+        cell('2着なら','約'+yen(placeReturn),placeReturn>=spent?'pos':''),
+        cell('外れたら',yen(-spent),'neg'));
+      c.append(scen);
+      const btns=el('div',null,'btnrow');
+      const a=el('a','公式オッズ確認');
       a.href=p.official_odds_url;a.target='_blank';a.rel='noopener';
-      const buy=el('a','テレボートで購入');
+      const buy=el('a','テレボートで購入','main');
       buy.href='https://www.teleboat.jp/';buy.target='_blank';buy.rel='noopener';
-      buy.style.marginLeft='14px';buy.style.fontWeight='900';
-      c.append(a,buy);
+      btns.append(a,buy);c.append(btns);
       root.append(c);
     }
     if(d.picks.length)root.prepend(el('div','表示中の買い目を全部買うと合計 '+yen(dayTotal)+'（基準予算 '+yen(Number($('budget').value)||1000)+'・重み付け込み）','card'));
