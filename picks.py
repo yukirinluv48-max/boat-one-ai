@@ -221,6 +221,7 @@ def update_record(picks, now):
             if notify(f"{label} 締切10分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
                       f"買い目: {bets} 締切 {entry['close_at'][11:16]} 条件: {cond} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
                 entry['notified_close'] = True
+                entry['notified_at'] = now.isoformat()
     docs = {}
     for entry in entries.values():
         if entry.get('settled'):
