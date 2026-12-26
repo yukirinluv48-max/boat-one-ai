@@ -180,6 +180,7 @@ def update_record(picks, now):
                if f"{p['day']}-{p['stadium_number']}-{p['race_number']}" not in entries]
     for p in picks:
         entry_id = f"{p['day']}-{p['stadium_number']}-{p['race_number']}"
+        prev = entries.get(entry_id) or {}
         entries[entry_id] = {
             'id': entry_id,
             'day': p['day'],
@@ -195,6 +196,10 @@ def update_record(picks, now):
             'bets': [dict(b) for b in p['bets']],
             'recorded_at': now.isoformat(),
             'settled': False,
+            'notified_close': prev.get('notified_close', False),
+            'notified_at': prev.get('notified_at'),
+            'first_win_odds': prev.get('first_win_odds', p['boat1_win_odds']),
+            'first_place_odds_high': prev.get('first_place_odds_high', p['boat1_place_odds_high']),
         }
     for entry in entries.values():
         close = dt.datetime.fromisoformat(entry['close_at'])
@@ -208,6 +213,11 @@ def update_record(picks, now):
             if bet_type == '単勝' and (entry.get('boat1_win_odds') or 0) < 3.5:
                 continue
             if bet_type == '複勝' and (entry.get('boat1_place_odds_high') or 0) < 3.0:
+                continue
+            # 人気化の勢いが強いレースは見送り（初回判定から半分以下に下落）
+            first = entry.get('first_win_odds') if bet_type == '単勝' else entry.get('first_place_odds_high')
+            current = entry.get('boat1_win_odds') if bet_type == '単勝' else entry.get('boat1_place_odds_high')
+            if first and current and current < first * 0.5:
                 continue
             bets = '／'.join(b['type'] + '1号艇' for b in entry['bets'])
             label = {'tokusen_place': '★特選・複勝', 'tokusen_win': '★特選・単勝',
