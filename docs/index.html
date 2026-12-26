@@ -342,21 +342,6 @@ async function loadRecord(){
       hero.append(el('div',(profit>=0?'+':'')+yen(profit),'num '+(profit>=0?'pos':'neg')));
       hero.append(el('div','回収率 '+pct(roi),'big '+(roi>=100?'pos':'neg')));
       sum.append(hero);
-      for(const [label,fn] of groups){
-        const s=S(fn);if(!s.bets)continue;
-        const c=el('div',null,'card');
-        const row=el('div',null,'catrow');
-        const left=el('div');
-        left.append(el('strong',label));
-        left.append(el('div',s.bets+'件・的中'+s.hits+'件・収支 '+(s.profit>=0?'+':'')+yen(s.profit),'muted'));
-        row.append(left,el('div',pct(s.roi),'roi '+(s.roi>=100?'pos':'neg')));
-        c.append(row);
-        const bar=el('div',null,'bar'),fill=el('i');
-        fill.style.width=Math.min(100,s.roi/2)+'%';
-        fill.style.background=s.roi>=100?'var(--green)':'var(--red)';
-        bar.append(fill);c.append(bar);
-        sum.append(c);
-      }
       const settled=d.entries.filter(e=>e.settled&&isMain(e)).slice().reverse();
       if(settled.length>=2){
         let cum=0;const pts=settled.map(e=>{cum+=e.bets.reduce((a,b)=>a+(b.payout||0),0)-100*e.bets.length;return cum});
