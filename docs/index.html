@@ -292,6 +292,9 @@ async function loadPicks(){
       if(mult!==1)box.append(el('small','重み付け ×'+mult+'（基準 '+yen(baseBudget)+'）'));
       c.append(box);
       c.append(el('div','1号艇 '+(p.boat1_name||'')+'／現在 単勝'+(p.boat1_win_odds??'—')+'倍・複勝'+(p.boat1_place_odds_low??'—')+'〜'+(p.boat1_place_odds_high??'—')+'倍'));
+      const condText=hasWin&&!hasPlace?'条件：単勝3.5倍以上（購入直前に確認）':'条件：複勝上限3.0倍以上（購入直前に確認）';
+      const condOk=hasWin&&!hasPlace?(p.boat1_win_odds||0)>=3.5:(p.boat1_place_odds_high||0)>=3.0;
+      c.append(el('div',condText+(condOk?' ✓':' ⚠ 条件ぎりぎり・見送り推奨'),condOk?'hit':'warn'));
       const winBet=p.bets.find(b=>b.type==='単勝');
       const placeReturn=hasPlace?Math.floor(placeStake*placeBet.odds_low/10)*10:0;
       const winReturn=winBet?Math.floor(winStake*winBet.odds/10)*10:0;
