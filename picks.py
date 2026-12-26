@@ -198,11 +198,19 @@ def update_record(picks, now):
         }
     for entry in entries.values():
         close = dt.datetime.fromisoformat(entry['close_at'])
-        if (not entry.get('settled') and not entry.get('notified_close')
+        recorded = dt.datetime.fromisoformat(entry['recorded_at']) if entry.get('recorded_at') else None
+        still_qualifying = recorded is not None and now - recorded <= dt.timedelta(minutes=15)
+        if (not entry.get('settled') and not entry.get('notified_close') and still_qualifying
                 and (entry.get('category') in ('tokusen_place', 'tokusen_win')
                      or (entry.get('boat1_win_odds') or 0) >= 8
                      or (entry.get('boat1_place_odds_high') or 0) >= 5)
                 and now < close <= now + dt.timedelta(minutes=12)):
+            # 人気化対策: 締切直前に条件ぎりぎりまで下がっていたら通知しない
+            bet_type = entry['bets'][0]['type'] if entry['bets'] else ''
+            if bet_type == '単勝' and (entry.get('boat1_win_odds') or 0) < 3.5:
+                continue
+            if bet_type == '複勝' and (entry.get('boat1_place_odds_high') or 0) < 3.0:
+                continue
             bets = '／'.join(b['type'] + '1号艇' for b in entry['bets'])
             label = {'tokusen_place': '★特選・複勝', 'tokusen_win': '★特選・単勝',
                      'place_only': '本命・複勝', 'win_only': '本命・単勝',
@@ -210,7 +218,7 @@ def update_record(picks, now):
             if (entry.get('boat1_win_odds') or 0) >= 8 or (entry.get('boat1_place_odds_high') or 0) >= 5:
                 label += ' 🔥大穴'
             if notify(f"{label} 締切10分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
-                      f"買い目: {bets} 締切 {entry['close_at'][11:16]} オッズ確認を忘れずに"):
+                      f"買い目: {bets} 締切 {entry['close_at'][11:16]} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
                 entry['notified_close'] = True
     docs = {}
     for entry in entries.values():
