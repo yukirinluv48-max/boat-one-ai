@@ -110,8 +110,9 @@ STADIUMS = {1:'桐生',2:'戸田',3:'江戸川',4:'平和島',5:'多摩川',6:'�
 def notify(title, body):
     """ntfy.sh 経由でスマホへ通知する（NTFY_TOPIC 未設定なら何もしない）。"""
     topics = [t.strip() for t in os.environ.get('NTFY_TOPIC', '').split(',') if t.strip()]
-    for topic in topics:
-        _notify_one(topic, title, body)
+    if not topics:
+        return False
+    return all(_notify_one(topic, title, body) for topic in topics)
 
 
 def _notify_one(topic, title, body):
@@ -127,8 +128,9 @@ def _notify_one(topic, title, body):
         req.headers['Title'] = 'BOAT ONE AI'
         req.data = f'{title}\n{body}'.encode('utf-8')
         urllib.request.urlopen(req, timeout=10).read()
+        return True
     except Exception:
-        pass
+        return False
 
 
 RECORD_PATH = ROOT / 'docs' / 'record.json'
@@ -201,15 +203,15 @@ def update_record(picks, now):
                      or (entry.get('boat1_win_odds') or 0) >= 8
                      or (entry.get('boat1_place_odds_high') or 0) >= 5)
                 and now < close <= now + dt.timedelta(minutes=12)):
-            entry['notified_close'] = True
             bets = '／'.join(b['type'] + '1号艇' for b in entry['bets'])
             label = {'tokusen_place': '★特選・複勝', 'tokusen_win': '★特選・単勝',
                      'place_only': '本命・複勝', 'win_only': '本命・単勝',
                      'jun_place': '準本命・複勝', 'both': '控えめ・複勝'}[entry['category']]
             if (entry.get('boat1_win_odds') or 0) >= 8 or (entry.get('boat1_place_odds_high') or 0) >= 5:
                 label += ' 🔥大穴'
-            notify(f"{label} 締切10分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
-                   f"買い目: {bets} 締切 {entry['close_at'][11:16]} オッズ確認を忘れずに")
+            if notify(f"{label} 締切10分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
+                      f"買い目: {bets} 締切 {entry['close_at'][11:16]} オッズ確認を忘れずに"):
+                entry['notified_close'] = True
     docs = {}
     for entry in entries.values():
         if entry.get('settled'):
