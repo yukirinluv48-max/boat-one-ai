@@ -134,7 +134,7 @@ th:first-child,td:first-child{text-align:left}
   <div id="picksList"></div>
   <div class="card">
     <strong>通知を受け取る</strong>
-    <p class="muted">無料アプリ「ntfy」を入れて、専用トピックを購読すると、特選・大穴の締切10分前に通知が届きます。本命は余裕があるときだけ買えば大丈夫です。トピック名は管理者にお問い合わせください。</p>
+    <p class="muted">無料アプリ「ntfy」を入れて、専用トピックを購読すると、特選の締切10分前に通知が届きます。大穴・本命は余裕があるときだけ買えば大丈夫です。トピック名は管理者にお問い合わせください。</p>
   </div>
   <div class="card warn" id="picksNote"></div>
 </section>
@@ -325,7 +325,7 @@ async function loadRecord(){
     $('recordStamp').textContent='更新 '+String(d.updated||'').replace('T',' ').slice(0,16);
     const sum=$('recordSummary');sum.replaceChildren();
     const isAna=e=>(e.boat1_win_odds||0)>=8||(e.boat1_place_odds_high||0)>=5;
-    const isMain=e=>e.day>='2026-12-27'&&(e.category.startsWith('tokusen')||isAna(e));
+    const isMain=e=>e.day>='2026-12-27'&&e.category.startsWith('tokusen');
     const groups=[
       ['特選・複勝',e=>e.category==='tokusen_place'],
       ['特選・単勝',e=>e.category==='tokusen_win'],
@@ -342,7 +342,7 @@ async function loadRecord(){
     if(!bets){sum.append(el('div','新方式（2026/12/27〜）の精算済み記録はまだありません。','card'));}
     else{
       const hero=el('div',null,'card hero');
-      hero.append(el('small','特選＋大穴 累計収支（新方式・2026/12/27〜・100円均等・'+bets+'件）'));
+      hero.append(el('small','特選のみ 累計収支（新方式・2026/12/27〜・100円均等・'+bets+'件）'));
       hero.append(el('div',(profit>=0?'+':'')+yen(profit),'num '+(profit>=0?'pos':'neg')));
       hero.append(el('div','回収率 '+pct(roi),'big '+(roi>=100?'pos':'neg')));
       sum.append(hero);
@@ -370,7 +370,7 @@ async function loadRecord(){
     const root=$('recordList');root.replaceChildren();
     const catLabel={tokusen_place:'特選・複勝',tokusen_win:'特選・単勝',place_only:'本命・複勝',win_only:'本命・単勝',jun_place:'準本命・複勝',both:'控えめ・複勝'};
     const tierClass={tokusen_place:'tier-tokusen',tokusen_win:'tier-tokusen',place_only:'tier-honmei',win_only:'tier-honmei',jun_place:'tier-jun',both:'tier-both'};
-    const filters=[['main','特選＋大穴'],['all','全部'],['tokusen','特選'],['ana','大穴']];
+    const filters=[['main','特選のみ'],['all','全部'],['tokusen','特選（全期間）'],['ana','大穴']];
     const chips=el('div',null,'chips');
     const listBox=el('div');
     const draw=f=>{

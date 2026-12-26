@@ -201,9 +201,7 @@ def update_record(picks, now):
         recorded = dt.datetime.fromisoformat(entry['recorded_at']) if entry.get('recorded_at') else None
         still_qualifying = recorded is not None and now - recorded <= dt.timedelta(minutes=15)
         if (not entry.get('settled') and not entry.get('notified_close') and still_qualifying
-                and (entry.get('category') in ('tokusen_place', 'tokusen_win')
-                     or (entry.get('boat1_win_odds') or 0) >= 8
-                     or (entry.get('boat1_place_odds_high') or 0) >= 5)
+                and entry.get('category') in ('tokusen_place', 'tokusen_win')
                 and now < close <= now + dt.timedelta(minutes=12)):
             # 人気化対策: 締切直前に条件ぎりぎりまで下がっていたら通知しない
             bet_type = entry['bets'][0]['type'] if entry['bets'] else ''
