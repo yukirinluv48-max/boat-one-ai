@@ -217,8 +217,9 @@ def update_record(picks, now):
                      'jun_place': '準本命・複勝', 'both': '控えめ・複勝'}[entry['category']]
             if (entry.get('boat1_win_odds') or 0) >= 8 or (entry.get('boat1_place_odds_high') or 0) >= 5:
                 label += ' 🔥大穴'
+            cond = '単勝3.5倍以上' if bet_type == '単勝' else '複勝上限3.0倍以上'
             if notify(f"{label} 締切10分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
-                      f"買い目: {bets} 締切 {entry['close_at'][11:16]} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
+                      f"買い目: {bets} 締切 {entry['close_at'][11:16]} 条件: {cond} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
                 entry['notified_close'] = True
     docs = {}
     for entry in entries.values():
