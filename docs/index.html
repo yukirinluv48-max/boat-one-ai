@@ -260,9 +260,10 @@ async function loadPicks(){
       const tierCls=p.category.startsWith('tokusen')?'tier tier-tokusen'
         :p.category==='jun_place'?'tier tier-jun'
         :p.category==='both'?'tier tier-both':'tier tier-honmei';
-      if(catLabel)c.append(el('span',catLabel,tierCls));
+      const anaLabel=(p.boat1_win_odds||0)>=8||(p.boat1_place_odds_high||0)>=5;
+      if(catLabel)c.append(el('span',anaLabel&&!p.category.startsWith('tokusen')?'🔥大穴・'+(p.bets[0]?.type||''):catLabel,anaLabel&&!p.category.startsWith('tokusen')?'tier tier-ana':tierCls));
       const anaWin=(p.boat1_win_odds||0)>=8,anaPlace=(p.boat1_place_odds_high||0)>=5;
-      if(anaWin||anaPlace)c.append(el('span','🔥大穴','tier tier-ana'));
+      if((anaWin||anaPlace)&&p.category.startsWith('tokusen'))c.append(el('span','🔥大穴','tier tier-ana'));
       if((p.oikaze||0)>=3)c.append(el('span','🍃追い風 '+p.oikaze+'/4','tier tier-oikaze'));
       const baseBudget=Number($('budget').value)||1000;
       const ana=anaWin||anaPlace;
@@ -392,7 +393,9 @@ async function loadRecord(){
           const paid0=e.bets.reduce((a,b)=>a+(b.payout||0),0);
           t.append(el('span',paid0>100?'○':paid0>0?'△':'×','mark '+(paid0>100?'pos':paid0>0?'warn':'neg')));
         }
-        t.append(el('span',catLabel[e.category]||'','badge '+(tierClass[e.category]||'tier-jun')));
+        const isAnaE=(e.boat1_win_odds||0)>=8||(e.boat1_place_odds_high||0)>=5;
+        const lbl=isAnaE&&!e.category.startsWith('tokusen')?'🔥大穴・'+(e.bets[0]?.type||''):catLabel[e.category]||'';
+        t.append(el('span',lbl,'badge '+(isAnaE&&!e.category.startsWith('tokusen')?'tier-ana':tierClass[e.category]||'tier-jun')));
         t.append(el('strong',venue+' '+e.race_number+'R'));
         left.append(t);
         left.append(el('small',(e.boat1_name||'')+'／締切'+e.close_at.slice(11,16)
