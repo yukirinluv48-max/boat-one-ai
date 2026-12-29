@@ -1,5 +1,5 @@
 // Network-first with no HTTP cache so updates always show; cache is only an offline fallback.
-const CACHE = 'boat-one-v2';
+const CACHE = 'boat-one-v3';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(
