@@ -249,7 +249,9 @@ function renderLogic(){
 }
 async function loadPicks(){
   try{
-    const res=await fetch('picks.json?v='+Date.now(),{cache:'no-store'});
+    let res;
+    try{res=await fetch('picks.json?v='+Date.now(),{cache:'no-store'});}
+    catch(e){await new Promise(r=>setTimeout(r,1500));res=await fetch('picks.json?v='+Date.now(),{cache:'no-store'});}
     if(!res.ok)throw new Error(res.status);
     const d=await res.json();
     const ageMin=Math.max(0,Math.round((Date.now()-new Date(d.updated))/60000));
