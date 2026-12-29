@@ -250,8 +250,9 @@ function renderLogic(){
 async function loadPicks(){
   try{
     let res;
-    try{res=await fetch('picks.json?v='+Date.now(),{cache:'no-store'});}
-    catch(e){await new Promise(r=>setTimeout(r,1500));res=await fetch('picks.json?v='+Date.now(),{cache:'no-store'});}
+    const urls=['picks.json?v='+Date.now(),'https://raw.githubusercontent.com/yukirinluv48-max/boat-one-ai/main/docs/picks.json?v='+Date.now()];
+    for(const u of urls){try{res=await fetch(u,{cache:'no-store'});if(res.ok)break;}catch(e){res=null;}}
+    if(!res)throw new Error('fetch failed');
     if(!res.ok)throw new Error(res.status);
     const d=await res.json();
     const ageMin=Math.max(0,Math.round((Date.now()-new Date(d.updated))/60000));
