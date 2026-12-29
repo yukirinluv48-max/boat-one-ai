@@ -262,6 +262,7 @@ async function loadPicks(){
     $('picksStamp').className=ageMin>20?'stale':'muted';
     $('picksNote').textContent=d.note||'';
     const counts={tokusen:0,honmei:0,jun:0,both:0};
+    const root=$('picksList');root.replaceChildren();
     let dayTotal=0;
     let rankNo=0;
     for(const p of d.picks){
