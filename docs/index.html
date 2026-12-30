@@ -345,7 +345,7 @@ async function loadRecord(){
     $('recordStamp').textContent='更新 '+String(d.updated||'').replace('T',' ').slice(0,16);
     const sum=$('recordSummary');sum.replaceChildren();
     const isAna=e=>(e.boat1_win_odds||0)>=8||(e.boat1_place_odds_high||0)>=5;
-    const isMain=e=>e.day>='2026-12-27'&&e.category.startsWith('tokusen');
+    const isMain=e=>e.day>='2026-12-27'&&e.category.startsWith('tokusen')&&!!e.notified_at;
     const groups=[
       ['特選・複勝',e=>e.category==='tokusen_place'],
       ['特選・単勝',e=>e.category==='tokusen_win'],
@@ -362,7 +362,7 @@ async function loadRecord(){
     if(!bets){sum.append(el('div','新方式（2026/12/27〜）の精算済み記録はまだありません。','card'));}
     else{
       const hero=el('div',null,'card hero');
-      hero.append(el('small','特選のみ 累計収支（新方式・2026/12/27〜・100円均等・'+bets+'件）'));
+      hero.append(el('small','通知した特選のみ 累計収支（実際の条件・2026/12/27〜・100円均等・'+bets+'件）'));
       hero.append(el('div',(profit>=0?'+':'')+yen(profit),'num '+(profit>=0?'pos':'neg')));
       hero.append(el('div','回収率 '+pct(roi),'big '+(roi>=100?'pos':'neg')));
       sum.append(hero);
@@ -374,7 +374,7 @@ async function loadRecord(){
         const xy=pts.map((v,i)=>[pad+i*(W-2*pad)/(pts.length-1),H-pad-(v-min)/range*(H-2*pad)]);
         const zeroY=H-pad-(0-min)/range*(H-2*pad);
         const card=el('div',null,'card');
-        card.append(el('strong','累積収支の推移（特選＋大穴）'));
+        card.append(el('strong','累積収支の推移（通知した特選のみ）'));
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
         svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.width='100%';
         const zl=document.createElementNS(svg.namespaceURI,'line');
