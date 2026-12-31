@@ -345,7 +345,7 @@ async function loadRecord(){
     $('recordStamp').textContent='更新 '+String(d.updated||'').replace('T',' ').slice(0,16);
     const sum=$('recordSummary');sum.replaceChildren();
     const isAna=e=>(e.boat1_win_odds||0)>=8||(e.boat1_place_odds_high||0)>=5;
-    const isMain=e=>e.day>='2026-12-27'&&e.category.startsWith('tokusen')&&!!e.notified_at;
+    const isMain=e=>e.day>='2026-12-27'&&!!e.notified_at&&((e.notified_category||e.category)||'').startsWith('tokusen');
     const groups=[
       ['特選・複勝',e=>e.category==='tokusen_place'],
       ['特選・単勝',e=>e.category==='tokusen_win'],

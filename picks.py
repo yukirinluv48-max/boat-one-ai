@@ -198,6 +198,7 @@ def update_record(picks, now):
             'settled': False,
             'notified_close': prev.get('notified_close', False),
             'notified_at': prev.get('notified_at'),
+            'notified_category': prev.get('notified_category'),
             'first_win_odds': prev.get('first_win_odds', p['boat1_win_odds']),
             'first_place_odds_high': prev.get('first_place_odds_high', p['boat1_place_odds_high']),
         }
@@ -230,6 +231,7 @@ def update_record(picks, now):
                       f"買い目: {bets} 締切 {entry['close_at'][11:16]} 条件: {cond} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
                 entry['notified_close'] = True
                 entry['notified_at'] = now.isoformat()
+                entry['notified_category'] = entry['category']
     docs = {}
     for entry in entries.values():
         if entry.get('settled'):
