@@ -162,6 +162,8 @@ def settle(entry, doc):
         return 0
 
     entry['result_place'] = place
+    if entry.get('notified_bets'):
+        entry['bets'] = [dict(b) for b in entry['notified_bets']]
     for bet in entry['bets']:
         bet['payout'] = payout('place' if bet['type'] == '複勝' else 'win')
     entry['settled'] = True
@@ -199,6 +201,7 @@ def update_record(picks, now):
             'notified_close': prev.get('notified_close', False),
             'notified_at': prev.get('notified_at'),
             'notified_category': prev.get('notified_category'),
+            'notified_bets': prev.get('notified_bets'),
             'first_win_odds': prev.get('first_win_odds', p['boat1_win_odds']),
             'first_place_odds_high': prev.get('first_place_odds_high', p['boat1_place_odds_high']),
         }
@@ -232,6 +235,7 @@ def update_record(picks, now):
                 entry['notified_close'] = True
                 entry['notified_at'] = now.isoformat()
                 entry['notified_category'] = entry['category']
+                entry['notified_bets'] = [dict(b) for b in entry['bets']]
     docs = {}
     for entry in entries.values():
         if entry.get('settled'):
