@@ -143,7 +143,7 @@ nav button{min-height:52px}
         <option value="10000">10,000円</option>
       </select>
     </label>
-    <p class="muted">1号艇が2着のとき複勝の払戻で予算分を取り戻せるよう分配します（外れたときのマイナスを減らす分配）。複勝は1,000円まで、単勝大穴は3,000円です。強い条件ほど厚く買う重み付けをします（特選2倍・大穴3倍・準本命/控えめ0.5倍）。</p>
+    <p class="muted">1号艇が2着のとき複勝の払戻で予算分を取り戻せるよう分配します（外れたときのマイナスを減らす分配）。複勝は500円まで、単勝大穴は500円です。強い条件ほど厚く買う重み付けをします（特選2倍・大穴3倍・準本命/控えめ0.5倍）。</p>
   </div>
   <div id="picksSummary"></div>
   <div id="picksList"></div>
@@ -294,7 +294,7 @@ async function loadPicks(){
       let placeStake=0;
       if(hasPlace){
         const need=placeBet.odds_low>0?Math.ceil(budget/placeBet.odds_low/100)*100:500;
-        placeStake=Math.min(budget,1000,need);
+        placeStake=Math.min(budget,500,need);
         if(hasWin&&budget>=200)placeStake=Math.min(placeStake,budget-100);
       }
       const winStake=hasWin?budget-placeStake:0;
