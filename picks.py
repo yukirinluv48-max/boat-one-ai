@@ -231,7 +231,7 @@ def update_record(picks, now):
                 label += ' 🔥大穴'
             cond = '単勝8.0倍以上' if bet_type == '単勝' else '複勝上限3.5倍以上'
             if notify(f"{label} 締切5分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
-                      f"買い目: {bets} 500円 締切 {entry['close_at'][11:16]} 条件: {cond} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
+                      f"買い目: {bets} {'1,000円' if bet_type=='単勝' else '500円'} 締切 {entry['close_at'][11:16]} 条件: {cond} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
                 entry['notified_close'] = True
                 entry['notified_at'] = now.isoformat()
                 entry['notified_category'] = entry['category']
