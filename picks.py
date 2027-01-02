@@ -210,11 +210,11 @@ def update_record(picks, now):
         recorded = dt.datetime.fromisoformat(entry['recorded_at']) if entry.get('recorded_at') else None
         still_qualifying = recorded is not None and now - recorded <= dt.timedelta(minutes=15)
         if (not entry.get('settled') and not entry.get('notified_close') and still_qualifying
-                and entry.get('category') in ('tokusen_place',)
+                and entry.get('category') in ('tokusen_place', 'tokusen_win')
                 and now < close <= now + dt.timedelta(minutes=7)):
             # 人気化対策: 締切直前に条件ぎりぎりまで下がっていたら通知しない
             bet_type = entry['bets'][0]['type'] if entry['bets'] else ''
-            if bet_type == '単勝' and (entry.get('boat1_win_odds') or 0) < 3.5:
+            if bet_type == '単勝' and (entry.get('boat1_win_odds') or 0) < 8.0:
                 continue
             if bet_type == '複勝' and (entry.get('boat1_place_odds_high') or 0) < 3.5:
                 continue
@@ -229,7 +229,7 @@ def update_record(picks, now):
                      'jun_place': '準本命・複勝', 'both': '控えめ・複勝'}[entry['category']]
             if (entry.get('boat1_win_odds') or 0) >= 8 or (entry.get('boat1_place_odds_high') or 0) >= 5:
                 label += ' 🔥大穴'
-            cond = '複勝上限3.5倍以上'
+            cond = '単勝8.0倍以上' if bet_type == '単勝' else '複勝上限3.5倍以上'
             if notify(f"{label} 締切5分前 {STADIUMS.get(entry['stadium_number'], '')} {entry['race_number']}R",
                       f"買い目: {bets} 締切 {entry['close_at'][11:16]} 条件: {cond} 現在 単勝{entry.get('boat1_win_odds')}倍・複勝上限{entry.get('boat1_place_odds_high')}倍 条件を切っていたら見送り"):
                 entry['notified_close'] = True
